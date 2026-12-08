@@ -5,6 +5,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceL
 
 const ICON = { go: '🟢', caution: '🟡', nogo: '🔴', unknown: '⚪' };
 const DIR = { up: '상승 ↗', down: '하락 ↘', flat: '변화 적음 →' };
+const LABEL_KO = { go: 'Go', caution: '주의', nogo: 'No-Go', unknown: '판단 불가' };
 // 데모 "낮 12시로 이동"이면 관측 시각이 미래가 되어 나이가 음수 → 따로 표시
 const ageText = (age) => (age === null || age === undefined ? '' : age < 0 ? ' · 실제 최신 관측값 (데모 시간 이동 중)' : ` · ${age}분 전 관측`);
 
@@ -32,13 +33,23 @@ export default function IslandPanel({ result, demo, onClose }) {
         )}
         {result.status === 'go' && <p className="muted" style={{ margin: 0 }}>설정된 교육용 기준을 모두 충족해요.</p>}
         {result.warning && (
-          <div className="warnbox">⚠ <b>30분 전망:</b> {result.warning.text}</div>
+          <div className="warnbox">⚠ <b>{result.warning.kind === 'mission' ? '임무 구간 전망' : '30분 전망'}:</b> {result.warning.text}</div>
         )}
         {sun?.latestTakeoff && !sun.afterHours && (
           <div className={`takeoff ${sun.slackMin < 0 ? 'over' : sun.slackMin < 30 ? 'tight' : ''}`}>
             <div className="small">이륙 마지노선 (운항 종료 {sun.opsEnd} 전 귀환)</div>
             <div className="big">{sun.latestTakeoff}</div>
             <div className="small">{sun.slackMin >= 0 ? `지금부터 여유 ${sun.slackMin}분` : `이미 ${-sun.slackMin}분 지남`}</div>
+          </div>
+        )}
+        {result.mission && !sun?.afterHours && (
+          <div className={`mission ${result.mission.change === 'worse' ? 'risk' : ''}`}>
+            <div className="small">임무 구간 전망 (출동 중 중단 위험)</div>
+            <div>
+              임무 약 <b>{result.mission.minutes}분</b> 동안 {result.mission.where} 바람 최대 약 <b>{result.mission.reach} m/s</b>
+              {' → '}<b>{result.mission.change === 'worse' ? `${LABEL_KO[result.mission.status]} 기준을 넘을 수 있음` : '기준 안'}</b>
+            </div>
+            <div className="small" style={{ opacity: 0.85 }}>지금 {result.mission.base} m/s + 실측 {result.mission.bandHorizon}분 변동폭 ±{result.mission.band}{result.mission.estimated ? '(추정)' : ''} m/s</div>
           </div>
         )}
         {sun?.afterHours && (
@@ -67,6 +78,12 @@ export default function IslandPanel({ result, demo, onClose }) {
                 <div className="subst">주 관측소: {f.substitute.from} ({f.substitute.fromState === 'missing' ? '결측' : '지연'}) → 대체: {f.station.name} ({f.station.km}km)</div>
               )}
               {f.key === 'wind' && f.rain !== null && f.rain !== undefined && <div className="muted small">1시간 강수 {f.rain} mm</div>}
+              {f.key === 'route' && f.route?.length > 0 && (
+                <div className="muted small">
+                  바람 센 순: {[...f.route].sort((a, b) => b.wind - a.wind).slice(0, 3).map((r) => `${r.name} ${r.wind}m/s(${r.source === 'aws' ? '지상' : '해상'}·${r.alongKm}km 지점)`).join(' · ')}
+                  {' '}· 경로 양옆 8km 안 {f.route.length}곳
+                </div>
+              )}
               {f.key === 'wind' && f.outlook && (
                 <div className="muted small">
                   {f.outlook.recent && <>최근 {f.outlook.recent.spanMin}분 풍속 {DIR[f.outlook.recent.dir]} ({f.outlook.recent.slopePer10 >= 0 ? '+' : ''}{f.outlook.recent.slopePer10} m/s/10분) · </>}

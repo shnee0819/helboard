@@ -170,6 +170,27 @@ function Backtest({ b }) {
         <div className="card"><div className="k">경고 중 실제로 넘은 비율</div><div className="v">{warned ? Math.round((100 * w.tp) / warned) : '-'}%</div><div className="muted small">헛경고 {w.fp}회</div></div>
         <div className="card"><div className="k">변동폭 계산 표본</div><div className="v">{b.bandN}</div><div className="muted small">30분 간격 관측 쌍</div></div>
       </div>
+      {b.horizons?.length > 0 && (
+        <>
+          <h3 style={{ fontSize: 14, margin: '10px 0 4px' }}>③ 임무 시간 길이별 (출동 중 중단 위험 경고)</h3>
+          <p className="muted small" style={{ margin: '0 0 6px' }}>섬마다 임무 시간(비행+현장)이 32~114분으로 달라서, 그 시간 동안의 실측 변동폭으로 경고해요. 시간이 길수록 바람이 더 크게 변할 수 있어요.</p>
+          <table className="t">
+            <thead><tr><th>임무 시간</th><th>실측 변동폭 (90%)</th><th>실제로 기준 넘음</th><th>미리 경고 (놓치지 않은 비율)</th><th>헛경고</th><th>표본</th></tr></thead>
+            <tbody>
+              {b.horizons.map((h) => (
+                <tr key={h.horizon}>
+                  <td>{h.horizon}분</td>
+                  <td>{h.band === null ? '표본 부족' : `±${h.band} m/s`}</td>
+                  <td>{h.band === null ? '-' : `${h.tp + h.fn}회`}</td>
+                  <td>{h.band === null || h.tp + h.fn === 0 ? '-' : `${Math.round((100 * h.tp) / (h.tp + h.fn))}% (${h.tp}/${h.tp + h.fn})`}</td>
+                  <td>{h.band === null ? '-' : `${h.fp}회`}</td>
+                  <td>{h.n}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
       <p className="muted small" style={{ marginBottom: 0 }}>
         응급 이송에서는 악화를 놓치는 것이 더 위험하다고 보고 "놓치지 않기"를 우선했어요. 대신 헛경고가 많을 수 있어, 화면에는 판정과 따로 "30분 전망"으로만 보여 줘요. 변동폭은 같은 기간 데이터로 계산해 실제보다 좋게 나올 수 있어요(표본 내 검증). 데이터가 쌓일수록 다시 계산돼요.
       </p>

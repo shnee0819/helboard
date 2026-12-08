@@ -91,8 +91,8 @@ export default function Dashboard() {
           {['go', 'caution', 'nogo', 'unknown'].map((s) => counts[s] ? <span key={s} className={`badge ${s}`} style={{ marginRight: 4 }}>{LABEL[s]} {counts[s]}</span> : null)}
         </span>
         {view.results.some((r) => r.warning) && (
-          <span className="chip" style={{ background: '#fff4e5', color: '#7c2d12' }} title="지금 바람 + 실측 30분 변동폭(90%)이 다음 기준을 넘는 섬">
-            ⚠ 30분 내 악화 가능 <b>{view.results.filter((r) => r.warning).length}</b>곳
+          <span className="chip" style={{ background: '#fff4e5', color: '#7c2d12' }} title="임무 시간(또는 30분) 동안 실측 변동폭을 더하면 섬·경로 바람이 다음 기준을 넘는 섬">
+            ⚠ 악화·중단 위험 <b>{view.results.filter((r) => r.warning).length}</b>곳
           </span>
         )}
         {!demo && <button className="demo-toggle" onClick={() => setDemo({})}>데모 모드</button>}

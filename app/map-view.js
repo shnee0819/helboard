@@ -108,7 +108,17 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
     if (sea?.station) line(nodeById(sea.station.id), '#0e7490', `해상 상태: ${sea.station.name} (${sea.station.km}km)`);
     if (vis?.station) line(nodeById(vis.station.id), '#64748b', `시정·운고(공항 참고): ${vis.station.name}`);
     if (r.hospitals[0]) line(r.hospitals[0], '#d93a3a', `추천 병원: ${r.hospitals[0].name}`);
-    L.polyline([[data.base.lat, data.base.lon], [i.lat, i.lon]], { color: '#13233a', weight: 2, opacity: 0.6 }).bindTooltip('기지 → 섬').addTo(g);
+    L.polyline([[data.base.lat, data.base.lon], [i.lat, i.lon]], { color: '#13233a', weight: 2, opacity: 0.6 }).bindTooltip('기지 → 섬 (비행 경로, 직선 가정)').addTo(g);
+    // 경로상 기상: 경로 양옆 8km 안 관측소, 가장 바람 센 곳 강조
+    const routeF = r.factors.find((f) => f.key === 'route');
+    for (const st of routeF?.route ?? []) {
+      const worst = routeF.worst && st.id === routeF.worst.id;
+      const m = L.circleMarker([st.lat, st.lon], {
+        radius: worst ? 8 : 4, color: worst ? '#ea580c' : '#475569', weight: worst ? 3 : 1.5,
+        fillColor: worst ? '#fed7aa' : '#fff', fillOpacity: 1,
+      }).bindTooltip(`경로 ${st.alongKm}km 지점 · ${st.name} (${st.source === 'aws' ? '지상' : '해상'}) ${st.wind} m/s`, worst ? { permanent: true, direction: 'top', offset: [0, -8] } : undefined);
+      m.addTo(g);
+    }
     map.current?.panTo([i.lat, i.lon], { animate: true });
   }, [data, view, selected]);
 
