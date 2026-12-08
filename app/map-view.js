@@ -21,7 +21,7 @@ const COLOR = { go: '#1e9655', caution: '#d99a00', nogo: '#d63838', unknown: '#8
 const FRESH = { ok: '#1f9d55', late: '#e0a100', missing: '#8a94a3' };
 const SOURCE_NAME = { aws: '지상 AWS', sea: '해양 관측', metar: '공항 METAR' };
 
-export default function MapView({ data, view, selected, onSelect, layers, pulse, handovers, highlight }) {
+export default function MapView({ data, view, selected, onSelect, layers, pulse, handovers, highlight, hospitalPick }) {
   const box = useRef(null);
   const map = useRef(null);
   const groups = useRef({});
@@ -67,7 +67,7 @@ export default function MapView({ data, view, selected, onSelect, layers, pulse,
     m.on('moveend zoomend resize', placeLabels);
     const placeTimer = setTimeout(placeLabels, 0);
     L.control.scale({ metric: true, imperial: false, position: 'bottomright', maxWidth: 120 }).addTo(m);
-    for (const k of ['nodes', 'hospitals', 'handover', 'links', 'fixed', 'islands', 'hl', 'pulse']) groups.current[k] = L.layerGroup().addTo(m);
+    for (const k of ['nodes', 'hospitals', 'handover', 'links', 'hosp', 'fixed', 'islands', 'hl', 'pulse']) groups.current[k] = L.layerGroup().addTo(m);
     map.current = m;
     m.on('zoomend', () => setZoom(m.getZoom()));
     // 화면 크기가 바뀌면(창 크기, 모바일 회전 등) 지도 크기 다시 계산
@@ -208,7 +208,6 @@ export default function MapView({ data, view, selected, onSelect, layers, pulse,
     if (wind?.station) line(nodeById(wind.station.id), LINE.wind.color, `지상 바람: ${wind.station.name} (${wind.station.km}km)`);
     if (sea?.station) line(nodeById(sea.station.id), LINE.sea.color, `해상 상태: ${sea.station.name} (${sea.station.km}km)`);
     if (vis?.station) line(nodeById(vis.station.id), LINE.vis.color, `시정·운고(공항 참고): ${vis.station.name}`);
-    if (r.hospitals[0]) line(r.hospitals[0], LINE.hospital.color, `병상·거리 기준 참고 병원: ${r.hospitals[0].name}`);
     L.polyline([[data.base.lat, data.base.lon], [i.lat, i.lon]], { color: LINE.base.color, weight: 2, opacity: 0.6, className: 'line-base' }).bindTooltip('기지 → 섬 위치 관계 참고선 (실제 비행 경로 아님)').addTo(g);
     // 경로상 기상: 경로 양옆 8km 안 관측소, 가장 바람 센 곳 강조
     const routeF = r.factors.find((f) => f.key === 'route');
@@ -226,6 +225,34 @@ export default function MapView({ data, view, selected, onSelect, layers, pulse,
       map.current.flyTo([i.lat, i.lon], Math.max(map.current.getZoom(), 9), { duration: 0.8 });
     }
   }, [data, view, selected]);
+
+  // 섬 → 병원 연결선: 기본은 참고 1순위, 패널에서 다른 후보를 누르면 그 병원으로 같은 모양의 선을 그림
+  useEffect(() => {
+    const g = groups.current.hosp;
+    if (!g) return;
+    g.clearLayers();
+    const r = view.results.find((x) => x.id === selected);
+    if (!r) return;
+    const i = data.islands.find((x) => x.id === r.id);
+    const to = hospitalPick ?? r.hospitals[0];
+    if (!to) return;
+    const tip = hospitalPick ? `${hospitalPick.rank}순위 후보 병원(선택): ${to.name}` : `병상·거리 기준 참고 병원: ${to.name}`;
+    L.polyline([[i.lat, i.lon], [to.lat, to.lon]], { color: LINE.hospital.color, weight: 2.5, dashArray: '6 6', opacity: 0.9 }).bindTooltip(tip).addTo(g);
+    L.circleMarker([to.lat, to.lon], { radius: 7, color: LINE.hospital.color, weight: 3, fillOpacity: 0 })
+      .bindTooltip(to.name, hospitalPick ? { permanent: true, direction: 'top', offset: [0, -8] } : undefined)
+      .addTo(g);
+    // 후보를 고르면 섬과 병원이 함께 보이도록 맞춤
+    // 아래쪽 범례·오른쪽 위 레이어 상자에 가리지 않도록 그만큼 여백을 둠
+    if (hospitalPick && map.current) {
+      const box = map.current.getContainer();
+      const wrap = box.closest('.mapwrap');
+      const legendH = wrap?.querySelector('.legend')?.offsetHeight ?? 0;
+      const layersEl = wrap?.querySelector('.layers');
+      const layersBottom = layersEl ? layersEl.offsetTop + layersEl.offsetHeight : 0;
+      map.current.invalidateSize();
+      map.current.flyToBounds([[i.lat, i.lon], [to.lat, to.lon]], { paddingTopLeft: [50, Math.max(50, layersBottom + 24)], paddingBottomRight: [50, legendH + 40], maxZoom: 11, duration: 0.6 });
+    }
+  }, [data, view, selected, hospitalPick]);
 
   // 선택한 섬의 공개 인계점 데이터(◆) — 레이어 토글과 무관하게 표시, 목록에서 고른 지점은 크게 강조
   useEffect(() => {

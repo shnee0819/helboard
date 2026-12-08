@@ -274,6 +274,13 @@ table.t th { color: var(--muted); font-weight: 600; }
 /* 기지 → 섬 참고선: 다크 지도에서도 보이도록 테마 색 (CSS 가 SVG 속성 색보다 우선) */
 .line-base { stroke: var(--ink); }
 .legend-lines .lab-short { display: none; }
+/* 참고 병원 상세: 누르면 지도 연결선이 그 병원으로 바뀜 */
+.hosp.pickable { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.hosp.pickable:hover { border-color: var(--accent); }
+.hosp.pickable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hosp.pickable.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.hosp.pickable.first:not(.on) { border-color: var(--line); }
+.hosp-hint { margin: 0 0 8px; }
 @media (max-width: 600px) {
   .legend-lines .lab-long { display: none; }
   .legend-lines .lab-short { display: inline; }

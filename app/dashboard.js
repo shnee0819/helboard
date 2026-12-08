@@ -45,7 +45,9 @@ function diffFresh(prev, next) {
 
 // 경과 시간: "방금", "N분 전", "N시간 전"
 // 선택한 섬의 연결선 범례: 지도에 실제로 그린 선만 견본으로 보여 준다 (마우스를 올리지 않아도 읽히게)
-function LineLegend({ result }) {
+function LineLegend({ result, pick }) {
+  const label = (k) => (k === 'hospital' && pick ? `${pick.rank}순위 후보 병원(선택)` : LINE[k].label);
+  const short = (k) => (k === 'hospital' && pick ? `${pick.rank}순위 후보` : LINE[k].short);
   const has = (key) => !!result.factors.find((f) => f.key === key)?.station;
   const keys = ['hospital', 'wind', 'sea', 'vis'].filter((k) => (k === 'hospital' ? !!result.hospitals?.[0] : has(k)));
   const route = result.factors.find((f) => f.key === 'route')?.route?.length > 0;
@@ -57,8 +59,8 @@ function LineLegend({ result }) {
           <svg width="26" height="8" aria-hidden="true">
             <line x1="1" y1="4" x2="25" y2="4" stroke={LINE[k].color} strokeWidth="2.5" strokeDasharray={LINE[k].dash ? '5 4' : undefined} className={k === 'base' ? 'line-base' : undefined} />
           </svg>
-          <span className="lab-long">{LINE[k].label}</span>
-          <span className="lab-short">{LINE[k].short}</span>
+          <span className="lab-long">{label(k)}</span>
+          <span className="lab-short">{short(k)}</span>
         </span>
       ))}
       {route && (
@@ -100,6 +102,9 @@ export default function Dashboard() {
   // 인계점 목록에서 고른 지점 (지도 강조용)
   const [hl, setHl] = useState(null);
   useEffect(() => setHl(null), [selected]);
+  // 패널에서 고른 후보 병원(지도 연결선만 바꿈, 추천·복사 내용은 그대로) — 섬을 바꾸면 초기화
+  const [pickH, setPickH] = useState(null);
+  useEffect(() => setPickH(null), [selected]);
   // Ctrl/Cmd + K: 검색창으로 이동 (이미 검색창에 있으면 아무것도 하지 않음)
   useEffect(() => {
     const onKey = (e) => {
@@ -282,7 +287,7 @@ export default function Dashboard() {
 
       <div className={`board${result ? ' has-sel' : ''}`}>
         <div className="mapwrap">
-          <MapView data={data} view={view} selected={selected} onSelect={setSelected} layers={layers} pulse={fresh} handovers={handovers} highlight={hl} />
+          <MapView data={data} view={view} selected={selected} onSelect={setSelected} layers={layers} pulse={fresh} handovers={handovers} highlight={hl} hospitalPick={pickH} />
           <details className="layers" open={layersOpen} onToggle={(e) => setLayersOpen(e.currentTarget.open)}>
             <summary>레이어 {layersOpen ? '−' : '+'}</summary>
             <label><input type="checkbox" checked={layers.nodes} onChange={(e) => setLayers({ ...layers, nodes: e.target.checked })} /> 센서 노드 {health.total}곳</label>
@@ -294,7 +299,7 @@ export default function Dashboard() {
             <span><b>H</b> 헬기 기지</span>
             <span><b style={{ color: 'var(--nogo)' }}>+</b> 권역응급의료센터</span>
             <span><b style={{ color: 'var(--link)' }}>◆</b> 공개 인계점 데이터</span>
-            {result && <LineLegend result={result} />}
+            {result && <LineLegend result={result} pick={pickH} />}
             {layers.nodes && <span className="legend-nodes">센서 노드: 흰 테두리 지상 AWS · 청록 테두리 해양 관측 · 남색 테두리(큰 원) 공항 METAR — 채움 색 초록 정상 · 노랑 지연 · 회색 결측</span>}
           </div>
         </div>
@@ -309,6 +314,8 @@ export default function Dashboard() {
               handovers={handovers}
               highlight={hl}
               onHandover={setHl}
+              picked={pickH}
+              onHospital={setPickH}
               onClose={() => setSelected(null)}
               freshNodes={fresh?.nodes}
               freshAt={fresh?.at}

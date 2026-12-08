@@ -11,7 +11,7 @@ const LABEL_KO = { go: 'Go', caution: '주의', nogo: 'No-Go', unknown: '판단 
 // 데모 "낮 12시로 이동"이면 관측 시각이 미래가 되어 나이가 음수 → 따로 표시
 const ageText = (age) => (age === null || age === undefined ? '' : age < 0 ? ' · 실제 최신 관측값 (데모 시간 이동 중)' : ` · ${age}분 전 관측`);
 
-export default function IslandPanel({ result, island, demo, checkedAt, handovers = [], highlight, onHandover, onClose, freshNodes, freshAt }) {
+export default function IslandPanel({ result, island, demo, checkedAt, handovers = [], highlight, onHandover, picked, onHospital, onClose, freshNodes, freshAt }) {
   const [detail, setDetail] = useState(null);
   const [copy, setCopy] = useState(null); // null | 'ok' | { failed: text }
   useEffect(() => {
@@ -197,8 +197,14 @@ export default function IslandPanel({ result, island, demo, checkedAt, handovers
       <details className="fold">
         <summary>{TERMS.refHospital} 상세<span className="fold-hint">{others.length ? `다른 후보 ${others.length}곳` : ''}</span></summary>
         <div className="fold-body">
-          {top && <Hospital h={top} rank={1} />}
-          {others.map((h, i) => <Hospital key={h.hpid} h={h} rank={i + 2} />)}
+          <p className="muted small hosp-hint">병원을 누르면 지도에 섬과 그 병원을 잇는 선이 표시됩니다. 다시 누르면 1순위로 돌아갑니다.</p>
+          {[top, ...others].filter(Boolean).map((h, i) => {
+            const rank = i + 1;
+            const on = picked ? picked.hpid === h.hpid : rank === 1;
+            // 1순위를 누르거나 이미 고른 병원을 다시 누르면 기본(1순위)으로
+            const pick = () => onHospital?.(rank === 1 || picked?.hpid === h.hpid ? null : { hpid: h.hpid, name: h.name, lat: h.lat, lon: h.lon, rank });
+            return <Hospital key={h.hpid} h={h} rank={rank} on={on} onPick={onHospital ? pick : undefined} />;
+          })}
           {sun?.flight && <p className="muted small" style={{ margin: '8px 0 0' }}>직선거리 기반 교육용 추정: 기지 → {result.name} → {sun.flight.to} {sun.flight.km}km, 비행 {sun.flight.minutes}분 + 현장 {sun.flight.total - sun.flight.minutes}분</p>}
           <p className="muted small" style={{ margin: '4px 0 0' }}>점수 = 등급 + 병상 − 0.5 × (가장 가까운 후보보다 더 먼 거리 km). 교육용 설정값이며 실제 이송·수용 결정 기준이 아닙니다.</p>
         </div>
@@ -225,9 +231,12 @@ function legacyCopy(text) {
   }
 }
 
-function Hospital({ h, rank, compact }) {
+function Hospital({ h, rank, compact, on, onPick }) {
+  const click = onPick
+    ? { role: 'button', tabIndex: 0, 'aria-pressed': !!on, title: '지도에 연결선 표시', onClick: onPick, onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(); } } }
+    : {};
   return (
-    <div className={`hosp ${rank === 1 ? 'first' : ''}`}>
+    <div className={`hosp ${rank === 1 ? 'first' : ''}${onPick ? ' pickable' : ''}${on ? ' on' : ''}`} {...click}>
       <div className="top">
         <span><b>{rank}.</b> {h.name}{rank === 1 && <span className="best">{TERMS.refHospital}</span>}</span>
         <span className="score">{h.score}점</span>
