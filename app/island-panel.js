@@ -136,7 +136,7 @@ export default function IslandPanel({ result, demo, onClose }) {
           </details>
         )}
         {sun?.flight && <p className="muted small" style={{ margin: '8px 0 0' }}>단순 계산: 기지 → {result.name} → {sun.flight.to} {sun.flight.km}km, 비행 {sun.flight.minutes}분 + 현장 {sun.flight.total - sun.flight.minutes}분</p>}
-        <p className="muted small" style={{ margin: '4px 0 0' }}>점수 = 등급 + 병상 − 0.5 × 거리(km). 교육용 설정값이며 실제 이송 결정 기준이 아닙니다.</p>
+        <p className="muted small" style={{ margin: '4px 0 0' }}>점수 = 등급 + 병상 − 0.5 × (가장 가까운 후보보다 더 먼 거리 km). 교육용 설정값이며 실제 이송 결정 기준이 아닙니다.</p>
       </div>
     </>
   );
@@ -150,7 +150,10 @@ function Hospital({ h, rank }) {
         <span className="score">{h.score}점</span>
       </div>
       <div className="muted small">{h.level}, {h.km}km, 응급실 <b style={{ color: h.bedsText.includes('과밀') ? 'var(--nogo)' : undefined }}>{h.bedsText}</b>{h.bedsState === 'late' ? ` (${h.bedsAge}분 전)` : ''}</div>
-      <div className="calc">등급 +{h.breakdown.tier} / 병상 {h.breakdown.beds >= 0 ? '+' : ''}{h.breakdown.beds} / 거리 {h.breakdown.dist}</div>
+      <div className="calc">
+        등급 +{h.breakdown.tier} / 병상 {h.breakdown.beds >= 0 ? '+' : ''}{h.breakdown.beds} / 거리 {h.breakdown.dist === 0 ? '0' : h.breakdown.dist}
+        {h.extraKm > 0 ? ` (가장 가까운 후보보다 +${h.extraKm}km)` : ' (가장 가까운 후보)'}
+      </div>
     </div>
   );
 }
