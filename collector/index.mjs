@@ -78,7 +78,15 @@ async function collectAll() {
       const r = await fetchSea();
       return { list: r.filter((o) => SEA.has(o.stn)), stats: r.stats };
     }),
-    ...AIRPORTS.map((icao) => job(`metar:${icao}`, async () => ({ list: [await fetchMetar(icao)] }))),
+    ...AIRPORTS.map((icao) => job(`metar:${icao}`, async () => {
+      const stats = { requests: 0, ok: 0, fail: 0 };
+      try {
+        return { list: [await fetchMetar(icao, stats)], stats };
+      } catch (e) {
+        e.stats = stats;
+        throw e;
+      }
+    })),
     job('beds', async () => ({ list: await fetchBeds() }), (list) => saveBeds(db, list)),
     sunJob(),
   ]);

@@ -58,7 +58,9 @@ export default function Dashboard() {
 
   const { health } = view;
   const counts = view.results.reduce((c, r) => ({ ...c, [r.status]: (c[r.status] ?? 0) + 1 }), {});
-  const sunToday = data.snapshot.sun?.[0];
+  // 오늘(KST) 일출·일몰 — sun 은 최신 날짜순이라 [0] 은 내일일 수 있다
+  const todayKst = new Date(new Date(view.snapshot.now).getTime() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+  const sunToday = data.snapshot.sun?.find((s) => s.locdate === todayKst) ?? null;
   const er = data.snapshot.hospitals.filter((h) => h.beds);
   const over = er.filter((h) => h.beds.er < 0).length;
   const result = view.results.find((r) => r.id === selected) ?? null;

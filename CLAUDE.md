@@ -14,7 +14,7 @@ Claude Code가 이 저장소에서 코드를 작성·수정할 때 따르는 아
 - **Database:** SQLite `data/helboard.db` (`better-sqlite3` **v11** — v12는 Node 20 미지원), `journal_mode = WAL`, `busy_timeout`
 - **공용 모듈:** `lib/env.mjs`(.env.local 로드), `lib/kma.mjs`(기상청 API허브 수집·파싱), `lib/db.mjs`(스키마·저장)
 - **Deployment:** AWS EC2 **시드니(ap-southeast-2)** — 무료 플랜은 프로젝트 리전만 허용(서울 불가). Ubuntu 24.04, t3.small + 2GB Swap, Elastic IP `52.63.51.236`, 시간대 KST, Node 20 + `pm2`(`collector`·`web` 분리, `pm2 startup` 재부팅 자동 복구) + Nginx 80 리버스 프록시. 접속 `ssh -i ~/.ssh/helboard-key.pem ubuntu@52.63.51.236`, 코드 위치 `~/helboard`(git pull 배포), 서버 `.env.local`은 scp로 복사(chmod 600).
-- HTTPS: 현재 없음. 12/14에 sslip.io 호스트명 + Let's Encrypt 검토. 12/18 이후 Elastic IP 릴리스·서버 정리.
+- HTTPS: **https://52-63-51-236.sslip.io** (12/08 발급, Let's Encrypt, 이메일 미등록, certbot.timer 자동 갱신). http://52.63.51.236 도 리다이렉트 없이 유지 — 제출 시 두 주소 모두. 보안그룹: SSH 22 내 IP만(집·학교 IP 바뀌면 콘솔에서 "내 IP"로 갱신), HTTP 80·HTTPS 443 전체. 12/18 이후 Elastic IP 릴리스·서버 정리.
 
 ## 3. 절대 원칙
 1. **가짜 데이터 금지:** 관측값이 없거나 지연/결측이면 임의 값으로 채우지 않는다. `null` 처리하고 `판단 불가` 또는 `지연`을 UI에 명시.
