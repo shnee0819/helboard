@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 
 const ICON = { go: '🟢', caution: '🟡', nogo: '🔴', unknown: '⚪' };
+const DIR = { up: '상승 ↗', down: '하락 ↘', flat: '변화 적음 →' };
+// 데모 "낮 12시로 이동"이면 관측 시각이 미래가 되어 나이가 음수 → 따로 표시
+const ageText = (age) => (age === null || age === undefined ? '' : age < 0 ? ' · 실제 최신 관측값 (데모 시간 이동 중)' : ` · ${age}분 전 관측`);
 
 export default function IslandPanel({ result, demo, onClose }) {
   const [detail, setDetail] = useState(null);
@@ -28,6 +31,9 @@ export default function IslandPanel({ result, demo, onClose }) {
           <ul className="reasons">{result.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
         )}
         {result.status === 'go' && <p className="muted" style={{ margin: 0 }}>설정된 교육용 기준을 모두 충족해요.</p>}
+        {result.warning && (
+          <div className="warnbox">⚠ <b>30분 전망:</b> {result.warning.text}</div>
+        )}
         {sun?.latestTakeoff && !sun.afterHours && (
           <div className={`takeoff ${sun.slackMin < 0 ? 'over' : sun.slackMin < 30 ? 'tight' : ''}`}>
             <div className="small">이륙 마지노선 (운항 종료 {sun.opsEnd} 전 귀환)</div>
@@ -56,11 +62,17 @@ export default function IslandPanel({ result, demo, onClose }) {
                 {f.station?.state === 'late' && <span className="tag late">지연 {f.station.age}분</span>}
               </div>
               <div>{f.text}</div>
-              {f.station && <div className="muted small">출처: {f.station.name}{f.station.age !== null && f.station.age !== undefined ? ` · ${f.station.age}분 전 관측` : ''}</div>}
+              {f.station && <div className="muted small">출처: {f.station.name}{ageText(f.station.age)}</div>}
               {f.substitute && (
                 <div className="subst">주 관측소: {f.substitute.from} ({f.substitute.fromState === 'missing' ? '결측' : '지연'}) → 대체: {f.station.name} ({f.station.km}km)</div>
               )}
               {f.key === 'wind' && f.rain !== null && f.rain !== undefined && <div className="muted small">1시간 강수 {f.rain} mm</div>}
+              {f.key === 'wind' && f.outlook && (
+                <div className="muted small">
+                  {f.outlook.recent && <>최근 {f.outlook.recent.spanMin}분 풍속 {DIR[f.outlook.recent.dir]} ({f.outlook.recent.slopePer10 >= 0 ? '+' : ''}{f.outlook.recent.slopePer10} m/s/10분) · </>}
+                  30분 뒤 최대 약 {f.outlook.reach} m/s (실측 변동폭 ±{f.outlook.band}{f.outlook.bandFromData ? '' : ', 기본값'})
+                </div>
+              )}
             </div>
           </div>
         ))}

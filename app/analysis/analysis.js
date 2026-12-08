@@ -121,6 +121,8 @@ export default function Analysis() {
         </div>
       </div>
 
+      {a.backtest && <Backtest b={a.backtest} />}
+
       <div className="panel">
         <h2>수집 지연 (관측 시각 → 받은 시각)</h2>
         <p className="muted small">최근 24시간. 이 값을 보고 "지연·결측" 기준을 정해요. 해양 관측은 원래 늦게 올라오는 자료라 기준을 더 넉넉하게 잡았어요.</p>
@@ -133,6 +135,44 @@ export default function Analysis() {
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+// 30분 예측 검증 (백테스트)
+function Backtest({ b }) {
+  const w = b.warn;
+  const happened = w.tp + w.fn;
+  const warned = w.tp + w.fp;
+  return (
+    <div className="panel">
+      <h2>30분 악화 경고 검증</h2>
+      <p className="muted small">
+        쌓인 지상 바람 기록으로 "그 시점에 경고했다면 30분 뒤 실제로 기준을 넘었나"를 되짚어 봤어요. 바람 = 풍속·순간최대 중 큰 값, 기준 = 주의 10 m/s · No-Go 15 m/s.
+      </p>
+      <h3 style={{ fontSize: 14, margin: '10px 0 4px' }}>① 30분 뒤 바람 맞히기 — 평균 오차 (작을수록 정확)</h3>
+      <table className="t">
+        <thead><tr><th>방법</th><th>평균 오차</th><th>표본</th></tr></thead>
+        <tbody>
+          <tr><td>최근 60분 직선 추세를 연장</td><td>{b.maeTrend ?? '-'} m/s</td><td>{b.n}</td></tr>
+          <tr><td><b>지금 값이 그대로 유지된다고 가정 (기준선)</b></td><td><b>{b.maePersist ?? '-'} m/s</b></td><td>{b.n}</td></tr>
+        </tbody>
+      </table>
+      <p className="muted small">
+        {b.maeTrend !== null && b.maePersist !== null && b.maeTrend > b.maePersist
+          ? '→ 직선 추세 연장이 기준선보다 부정확했어요. 바람은 오르내림이 커서 30분 안에 되돌아오는 경우가 많기 때문이에요. 그래서 예측값을 화면에 쓰지 않아요.'
+          : '→ 데이터가 더 쌓이면 결과가 달라질 수 있어 계속 검증해요.'}
+      </p>
+      <h3 style={{ fontSize: 14, margin: '10px 0 4px' }}>② 채택한 경고 규칙: 지금 바람 + 실측 30분 변동폭({b.band} m/s, 90%)이 다음 기준을 넘으면 경고</h3>
+      <div className="cards" style={{ margin: '6px 0' }}>
+        <div className="card"><div className="k">실제로 기준을 넘은 경우</div><div className="v">{happened}회</div></div>
+        <div className="card"><div className="k">그중 미리 경고 (놓치지 않은 비율)</div><div className="v">{happened ? Math.round((100 * w.tp) / happened) : '-'}%</div><div className="muted small">{w.tp}/{happened}회</div></div>
+        <div className="card"><div className="k">경고 중 실제로 넘은 비율</div><div className="v">{warned ? Math.round((100 * w.tp) / warned) : '-'}%</div><div className="muted small">헛경고 {w.fp}회</div></div>
+        <div className="card"><div className="k">변동폭 계산 표본</div><div className="v">{b.bandN}</div><div className="muted small">30분 간격 관측 쌍</div></div>
+      </div>
+      <p className="muted small" style={{ marginBottom: 0 }}>
+        응급 이송에서는 악화를 놓치는 것이 더 위험하다고 보고 "놓치지 않기"를 우선했어요. 대신 헛경고가 많을 수 있어, 화면에는 판정과 따로 "30분 전망"으로만 보여 줘요. 변동폭은 같은 기간 데이터로 계산해 실제보다 좋게 나올 수 있어요(표본 내 검증). 데이터가 쌓일수록 다시 계산돼요.
+      </p>
     </div>
   );
 }

@@ -51,7 +51,7 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
       L.circleMarker([i.lat, i.lon], {
         radius: sel ? 13 : 10, color: sel ? '#2563eb' : '#fff', weight: sel ? 4 : 2, fillColor: COLOR[r.status], fillOpacity: 0.95,
       })
-        .bindTooltip(`${i.name} · ${LABEL[r.status]}`, { permanent: true, direction: 'right', offset: [10, 0], className: 'island-label' })
+        .bindTooltip(`${i.name} · ${LABEL[r.status]}${r.warning ? ' ⚠' : ''}`, { permanent: true, direction: 'right', offset: [10, 0], className: 'island-label' })
         .on('click', () => onSelect(r.id))
         .addTo(g);
     }

@@ -9,6 +9,7 @@ import IslandPanel from './island-panel';
 const MapView = dynamic(() => import('./map-view'), { ssr: false, loading: () => <div className="loading">지도를 불러오는 중…</div> });
 
 const DEMOS = {
+  breeze: { label: '바람 강해짐 (+5 m/s)', apply: (s) => ({ ...s, nodes: s.nodes.map((n) => (n.source === 'aws' && n.obs ? { ...n, obs: { ...n.obs, ws: (n.obs.ws ?? 0) + 5, gust: (n.obs.gust ?? 0) + 5 } } : n)) }) },
   wind: { label: '강풍 (+12 m/s)', apply: (s) => ({ ...s, nodes: s.nodes.map((n) => (n.source === 'aws' && n.obs ? { ...n, obs: { ...n.obs, ws: (n.obs.ws ?? 0) + 12, gust: (n.obs.gust ?? 0) + 12 } } : n)) }) },
   fog: { label: '해무 (시정 0.8km · 운고 300ft)', apply: (s) => ({ ...s, nodes: s.nodes.map((n) => (n.source === 'metar' && n.obs ? { ...n, obs: { ...n.obs, vis: 800, ceiling: 300 } } : n)) }) },
   noon: { label: '낮 12시로 이동', apply: (s) => {
@@ -89,6 +90,11 @@ export default function Dashboard() {
         <span className="chip">
           {['go', 'caution', 'nogo', 'unknown'].map((s) => counts[s] ? <span key={s} className={`badge ${s}`} style={{ marginRight: 4 }}>{LABEL[s]} {counts[s]}</span> : null)}
         </span>
+        {view.results.some((r) => r.warning) && (
+          <span className="chip" style={{ background: '#fff4e5', color: '#7c2d12' }} title="지금 바람 + 실측 30분 변동폭(90%)이 다음 기준을 넘는 섬">
+            ⚠ 30분 내 악화 가능 <b>{view.results.filter((r) => r.warning).length}</b>곳
+          </span>
+        )}
         {!demo && <button className="demo-toggle" onClick={() => setDemo({})}>데모 모드</button>}
       </div>
       {!demo && view.results.length > 0 && view.results.every((r) => r.afterHours) && (
@@ -127,7 +133,7 @@ export default function Dashboard() {
               <div className="island-list">
                 {view.results.map((r) => (
                   <button key={r.id} className="island-btn" onClick={() => setSelected(r.id)}>
-                    <span>{r.name}{data.islands.find((i) => i.id === r.id)?.bridge && <span className="tag">다리</span>}</span>
+                    <span>{r.name}{data.islands.find((i) => i.id === r.id)?.bridge && <span className="tag">다리</span>}{r.warning && <span className="warn-dot" title={r.warning.text}>⚠</span>}</span>
                     <span className={`badge ${r.status}`}>{r.label}</span>
                   </button>
                 ))}

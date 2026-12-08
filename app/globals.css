@@ -110,6 +110,8 @@ button { font: inherit; cursor: pointer; }
 .verdict { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; }
 .verdict .big { font-size: 26px; font-weight: 800; }
 .reasons { margin: 0; padding-left: 18px; font-size: 13px; }
+.warnbox { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: #fff4e5; border: 1px solid #fdba74; color: #7c2d12; font-size: 13px; line-height: 1.5; }
+.warn-dot { display: inline-block; margin-left: 4px; color: #ea580c; font-weight: 800; }
 .takeoff { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #e8f5ee; color: #14532d; }
 .takeoff .big { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .takeoff.tight { background: #fff6dc; color: #6b4e00; }
