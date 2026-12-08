@@ -17,6 +17,13 @@ const DEMOS = {
   } },
 };
 
+// 'HH:mm' 일몰 − 주기 시간(분) → 'HH:mm'
+const opsEndOf = (sunset, park = 10) => {
+  const [h, m] = sunset.split(':').map(Number);
+  const t = h * 60 + m - park;
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+
 const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }) : '-');
 
 export default function Dashboard() {
@@ -76,12 +83,21 @@ export default function Dashboard() {
         </span>
         <span className="chip">마지막 수집 <b>{timeOf(data.snapshot.lastRun)}</b></span>
         <span className="chip">응급실 <b>{er.length}</b>곳{over > 0 && <> · 과밀 <b style={{ color: 'var(--nogo)' }}>{over}</b></>}</span>
-        {sunToday && <span className="chip">일몰 <b>{sunToday.sunset}</b> · 시민박명 끝 <b>{sunToday.civil_dusk}</b></span>}
+        {sunToday && <span className="chip">운항 <b>{sunToday.sunrise}</b> ~ <b>{opsEndOf(sunToday.sunset, data.config.parkMin)}</b> (일몰 {sunToday.sunset})</span>}
         <span className="chip">
           {['go', 'caution', 'nogo', 'unknown'].map((s) => counts[s] ? <span key={s} className={`badge ${s}`} style={{ marginRight: 4 }}>{LABEL[s]} {counts[s]}</span> : null)}
         </span>
         {!demo && <button className="demo-toggle" onClick={() => setDemo({})}>데모 모드</button>}
       </div>
+      {!demo && view.results.length > 0 && view.results.every((r) => r.afterHours) && (
+        <div className="night-banner">
+          <span>
+            🌙 지금은 <b>닥터헬기 운항 시간(일출 ~ 일몰 전)</b>이 아니에요. 그래서 모든 섬이 No-Go이고, 이 시간대 응급 이송은 <b>119항공대(소방헬기) 연계 대상</b>이에요.
+            <span className="small" style={{ opacity: 0.8 }}> (보건복지부 운용지침 기반 · 기상 관측은 계속 실시간 수집 중)</span>
+          </span>
+          <button onClick={() => setDemo({ noon: true })}>낮 12시 기준으로 보기 →</button>
+        </div>
+      )}
 
       <div className="board">
         <div className="mapwrap">

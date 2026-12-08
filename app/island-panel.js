@@ -28,6 +28,19 @@ export default function IslandPanel({ result, demo, onClose }) {
           <ul className="reasons">{result.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
         )}
         {result.status === 'go' && <p className="muted" style={{ margin: 0 }}>설정된 교육용 기준을 모두 충족해요.</p>}
+        {sun?.latestTakeoff && !sun.afterHours && (
+          <div className={`takeoff ${sun.slackMin < 0 ? 'over' : sun.slackMin < 30 ? 'tight' : ''}`}>
+            <div className="small">이륙 마지노선 (운항 종료 {sun.opsEnd} 전 귀환)</div>
+            <div className="big">{sun.latestTakeoff}</div>
+            <div className="small">{sun.slackMin >= 0 ? `지금부터 여유 ${sun.slackMin}분` : `이미 ${-sun.slackMin}분 지남`}</div>
+          </div>
+        )}
+        {sun?.afterHours && (
+          <div className="takeoff night">
+            <div className="small">닥터헬기 운항 시간 아님 (일출 {sun.sunrise} ~ 운항 종료 {sun.opsEnd})</div>
+            <div style={{ fontWeight: 700, marginTop: 2 }}>119항공대(소방헬기) 연계 대상</div>
+          </div>
+        )}
       </div>
 
       <div className="section">
@@ -69,7 +82,7 @@ export default function IslandPanel({ result, demo, onClose }) {
         {result.islandHospital && (
           <div className="banner-island">🏥 현장 1차 안정화 거점: <b>{result.islandHospital.name}</b> (섬 안, 응급실 {result.islandHospital.bedsText}) — 추천 순위에서는 제외</div>
         )}
-        {sun?.flight && <p className="muted small" style={{ marginTop: 0 }}>단순 계산: 기지 → {result.name} → {sun.flight.to} {sun.flight.km}km, 비행 {sun.flight.minutes}분 + 현장 15분 → 귀환 예정 {sun.flight.back}</p>}
+        {sun?.flight && <p className="muted small" style={{ marginTop: 0 }}>단순 계산: 기지 → {result.name} → {sun.flight.to} {sun.flight.km}km, 비행 {sun.flight.minutes}분 + 현장 {sun.flight.total - sun.flight.minutes}분 = {sun.flight.total}분</p>}
         {(detail?.hospitals ?? result.hospitals).map((h, idx) => (
           <div className="hosp" key={h.hpid}>
             <div className="top">

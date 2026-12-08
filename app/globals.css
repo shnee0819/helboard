@@ -77,6 +77,11 @@ button { font: inherit; cursor: pointer; }
 }
 .demo-banner button { background: #fff; color: #5b21b6; border: 0; border-radius: 8px; padding: 4px 10px; font-weight: 600; }
 .demo-banner button.on { background: #fde047; color: #3b0764; }
+.night-banner {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 9px 18px;
+  background: #1e2a44; color: #e6ecf7; font-size: 13px; line-height: 1.5;
+}
+.night-banner button { margin-left: auto; background: #fde68a; color: #3b2a00; border: 0; border-radius: 8px; padding: 5px 12px; font-weight: 700; }
 .demo-toggle { margin-left: auto; border: 1px solid #c4b5fd; background: #f5f3ff; color: #5b21b6; border-radius: 999px; padding: 5px 12px; font-size: 13px; }
 
 /* 사이드 패널 */
@@ -105,6 +110,11 @@ button { font: inherit; cursor: pointer; }
 .verdict { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; }
 .verdict .big { font-size: 26px; font-weight: 800; }
 .reasons { margin: 0; padding-left: 18px; font-size: 13px; }
+.takeoff { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #e8f5ee; color: #14532d; }
+.takeoff .big { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.takeoff.tight { background: #fff6dc; color: #6b4e00; }
+.takeoff.over { background: #fde8e8; color: #7f1d1d; }
+.takeoff.night { background: #1e2a44; color: #e6ecf7; }
 .factor { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 8px 0; border-top: 1px dashed var(--line); font-size: 13px; }
 .factor:first-of-type { border-top: 0; }
 .factor .name { font-weight: 600; }

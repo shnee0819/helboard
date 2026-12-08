@@ -40,12 +40,13 @@ export default function About() {
             <tr><td>지상 바람 (풍속·순간최대 중 큰 값)</td><td>&lt; {c.wind.caution} m/s</td><td>{c.wind.caution}~{c.wind.nogo} m/s</td><td>≥ {c.wind.nogo} m/s</td></tr>
             <tr><td>시정 (공항 참고)</td><td>≥ {c.vis.caution / 1000} km</td><td>{c.vis.nogo / 1000}~{c.vis.caution / 1000} km</td><td>&lt; {c.vis.nogo / 1000} km</td></tr>
             <tr><td>운고 (공항 참고)</td><td>≥ {c.ceiling.caution} ft</td><td>{c.ceiling.nogo}~{c.ceiling.caution} ft</td><td>&lt; {c.ceiling.nogo} ft</td></tr>
-            <tr><td>귀환 예정 시각 (단순 계산)</td><td>일몰 전</td><td>일몰 ~ 시민박명 끝</td><td>시민박명 끝 이후</td></tr>
+            <tr><td>귀환 예정 시각 (단순 계산)</td><td>운항 종료 {c.marginMin}분 전까지</td><td>운항 종료 {c.marginMin}분 전 ~ 운항 종료</td><td>운항 종료 이후 · 일출 전</td></tr>
             <tr><td>해상 상태 (별도 항목)</td><td>—</td><td>해상풍 ≥ {c.sea.wind} m/s 또는 파고 ≥ {c.sea.wave} m</td><td>—</td></tr>
           </tbody>
         </table>
         <ul className="small">
-          <li>귀환 예정 시각 = 지금 + (기지 → 섬 → 병원 직선거리 ÷ 가정 순항속도 {c.speedKmh} km/h) + 가정 현장 처리 {c.sceneMin}분</li>
+          <li><b>운항 시간:</b> 보건복지부 「응급의료 전용헬기 운용지침」의 운항 개시(일출)·운항 종료(일몰 − 헬기 주기 소요시간) 규정을 따랐어요. 주기 소요시간 {c.parkMin}분과 여유 {c.marginMin}분은 가정값이에요. 운항 시간 밖에는 "119항공대(소방헬기) 연계 대상"으로 안내해요 (24시간 닥터헬기는 경기도만 운영).</li>
+          <li>귀환 예정 시각 = 지금 + (기지 → 섬 → 병원 직선거리 ÷ 가정 순항속도 {c.speedKmh} km/h) + 가정 현장 처리 {c.sceneMin}분. 이륙 마지노선 = 운항 종료 − (비행 + 현장 시간).</li>
           <li>관측소 거리: {c.dist.observed} km 이내 "관측", {c.dist.max} km까지 "참고", 그 밖은 판단 불가. 섬 AWS가 끊기면 다음으로 가까운 지상 AWS로 대체하고 화면에 표시해요. 해양 관측은 지상 바람을 대신하지 않아요.</li>
           <li>데이터 지연 기준(관측 시각 기준): 지상 AWS {c.stale.aws[0]}분 지연 · {c.stale.aws[1]}분 결측, 해양 {c.stale.sea[0]} · {c.stale.sea[1]}분, 공항 {c.stale.metar[0]} · {c.stale.metar[1]}분</li>
         </ul>
