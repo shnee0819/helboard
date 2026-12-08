@@ -1,7 +1,7 @@
 'use client';
 // Leaflet 지도: 섬(판정 색) · 헬기 기지 · 권역센터 + 토글 레이어(센서 노드·전체 병원·인계점)
 // 섬을 고르면 판정에 쓴 관측소·추천 병원·기지를 점선으로 잇는다
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { LABEL } from '@/lib/judge.mjs';
 
@@ -11,7 +11,11 @@ const TILE = {
   dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
 };
 // 이웃 섬과 이름표가 겹치는 섬은 왼쪽에 표시
-const LEFT_LABEL = new Set(['soyeonpyeong', 'mungap', 'daeijak', 'seongmo']);
+// 긴급 상황용: 축소해도 15곳 이름은 모두 표시. 붙어 있는 섬끼리 이름표 방향을 나눠 겹침을 줄인다 (기본 오른쪽)
+const LABEL_DIR = {
+  socheong: 'bottom', soyeonpyeong: 'left', deokjeok: 'left', mungap: 'bottom', daeijak: 'bottom',
+  jawol: 'top', seungbong: 'right', bolum: 'left', seongmo: 'right', gyodong: 'top',
+};
 const COLOR = { go: '#1e9655', caution: '#d99a00', nogo: '#d63838', unknown: '#8793a1' };
 const FRESH = { ok: '#1f9d55', late: '#e0a100', missing: '#8a94a3' };
 const SOURCE_NAME = { aws: '지상 AWS', sea: '해양 관측', metar: '공항 METAR' };
@@ -21,6 +25,7 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
   const map = useRef(null);
   const groups = useRef({});
   const fitted = useRef(false);
+  const [zoom, setZoom] = useState(8);
 
   // 지도 한 번 만들기 — 테마에 맞는 차분한 지도(CARTO), 테마가 바뀌면 지도 그림도 교체
   useEffect(() => {
@@ -35,6 +40,7 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     for (const k of ['nodes', 'hospitals', 'handover', 'links', 'fixed', 'islands']) groups.current[k] = L.layerGroup().addTo(m);
     map.current = m;
+    m.on('zoomend', () => setZoom(m.getZoom()));
     // 화면 크기가 바뀌면(창 크기, 모바일 회전 등) 지도 크기 다시 계산
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(box.current);
@@ -69,28 +75,36 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
     }
   }, [data, view]);
 
-  // 섬: 판정 색 원
+  // 섬: 판정 색 원 — 축소할수록 작게. 이름표는 항상 15곳 모두 표시(축소 시 글자만 작게)
   useEffect(() => {
     const g = groups.current.islands;
     if (!g) return;
     g.clearLayers();
+    const base = zoom <= 8 ? 6 : zoom < 9.5 ? 7.5 : zoom < 10.5 ? 9 : 11;
+    const gap = base + 2;
+    const OFFSET = { right: [gap, 0], left: [-gap, 0], top: [0, -gap], bottom: [0, gap] };
     for (const r of view.results) {
       const i = data.islands.find((x) => x.id === r.id);
       const sel = r.id === selected;
+      const dir = LABEL_DIR[i.id] ?? 'right';
       L.circleMarker([i.lat, i.lon], {
-        radius: sel ? 13 : 10, color: sel ? '#2563eb' : '#fff', weight: sel ? 4 : 2, fillColor: COLOR[r.status], fillOpacity: 0.95,
+        radius: sel ? base + 3 : base,
+        color: sel ? '#e8590c' : '#fff', // 선택 = 구조 오렌지 테두리 (SVG 속성이라 CSS 변수 대신 색값)
+        weight: sel ? 3 : base <= 6 ? 1.5 : 2,
+        fillColor: COLOR[r.status],
+        fillOpacity: 0.95,
       })
-        // 이름표는 섬 이름만 (판정은 원 색으로). 붙어 있는 섬은 왼쪽에 달아 겹치지 않게
+        // 이름표는 섬 이름만 (판정은 원 색으로)
         .bindTooltip(`${i.name}${r.warning ? ' ⚠' : ''}`, {
           permanent: true,
-          direction: LEFT_LABEL.has(i.id) ? 'left' : 'right',
-          offset: [LEFT_LABEL.has(i.id) ? -10 : 10, 0],
-          className: 'island-label',
+          direction: dir,
+          offset: OFFSET[dir],
+          className: `island-label${zoom < 9 ? ' compact' : ''}`,
         })
         .on('click', () => onSelect(r.id))
         .addTo(g);
     }
-  }, [data, view, selected, onSelect]);
+  }, [data, view, selected, onSelect, zoom]);
 
   // 토글 레이어
   useEffect(() => {

@@ -278,3 +278,4 @@ table.t th { color: var(--muted); font-weight: 600; }
   text-shadow: 0 0 3px var(--map-label-halo), 0 0 3px var(--map-label-halo), 0 0 4px var(--map-label-halo);
 }
 .island-label::before { display: none; }
+.island-label.compact { font-size: 11px; }
