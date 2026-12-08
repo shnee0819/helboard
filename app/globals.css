@@ -60,7 +60,7 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 20px; background: var(--chrome); color: var(--chrome-ink);
-  position: sticky; top: 0; z-index: 1000;
+  position: sticky; top: 0; z-index: 1100;
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand b { display: block; font-size: 16px; font-weight: 800; letter-spacing: 0.04em; }
@@ -104,6 +104,8 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .side { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; }
 @media (max-width: 900px) {
   .board { grid-template-columns: 1fr; height: auto; }
+  /* 폰·태블릿: 섬을 고르면 검색 → 핵심 요약(패널) → 지도 순서 */
+  .board.has-sel .side { order: -1; }
   .mapwrap { height: 56vh; }
   .side { border-left: 0; border-top: 1px solid var(--line); }
   .sb-group { padding: 8px 14px; border-right: 0; border-bottom: 1px solid var(--line); width: 100%; }
@@ -231,6 +233,42 @@ table.t th { color: var(--muted); font-weight: 600; }
 .prose a, .side a { color: var(--link); }
 .loading { padding: 40px; text-align: center; color: var(--muted); }
 
+/* ── 섬 검색 · 권역 필터 ── */
+/* 검색 결과 목록이 지도 확대 버튼(z 1000)보다 위에 오도록 */
+.searchbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); position: relative; z-index: 1001; }
+.search-box { position: relative; flex: 1 1 280px; max-width: 420px; }
+.search-input {
+  width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px;
+  background: var(--panel-2); color: var(--ink); font: inherit; font-size: 15px;
+}
+.search-input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.search-results {
+  position: absolute; top: 44px; left: 0; right: 0; margin: 0; padding: 4px; list-style: none; z-index: 1000;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); max-height: 320px; overflow-y: auto;
+}
+.search-item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 10px; border: 0; background: transparent; border-radius: 8px; text-align: left; font-size: 15px; min-height: 44px; }
+.search-item.active, .search-item:hover { background: var(--panel-2); }
+.search-empty { padding: 10px 12px; color: var(--muted); font-size: 13px; }
+.region-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.region-chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px; font-size: 13px; min-height: 36px; }
+.region-chip.on { background: var(--ink); color: var(--panel); border-color: var(--ink); font-weight: 700; }
+
+/* ── 섬 상세: 교육용 태그 · 인계점 · 요약 복사 ── */
+.sim-tag { font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 6px; padding: 2px 7px; }
+.handover-box { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: var(--panel-2); font-size: 13px; border-left: 4px solid var(--link); }
+.handover-list { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.handover-item { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 4px 9px; font-size: 13px; color: var(--link); min-height: 32px; }
+.handover-item.on { background: var(--link); color: #fff; border-color: var(--link); }
+.summary .hosp { margin-top: 10px; margin-bottom: 0; }
+.copy-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.copy-btn { background: var(--ink); color: var(--panel); border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700; min-height: 44px; }
+.copy-btn:hover { opacity: 0.9; }
+.copy-fail { margin-top: 8px; padding: 8px; border: 1px solid var(--nogo); border-radius: 8px; }
+.copy-fail textarea { width: 100%; margin-top: 6px; font: inherit; font-size: 12px; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; }
+.mk-handover { background: var(--link); transform: rotate(45deg); border: 2px solid var(--panel); box-shadow: var(--shadow); }
+.mk-handover.on { background: var(--accent); }
+.legend-nodes { flex-basis: 100%; color: var(--muted); }
+
 /* ── 실시간 갱신 표시 ── */
 .fresh-chip { color: var(--go); font-weight: 700; font-size: 12px; animation: fresh-in 6s ease-out forwards; }
 @keyframes fresh-in { 0% { opacity: 0; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
@@ -287,6 +325,10 @@ table.t th { color: var(--muted); font-weight: 600; }
   .statusbar { padding: 4px 4px; }
   .sb-group { width: auto; border: 0; padding: 5px 10px; }
   .night-banner { padding: 10px 12px; }
+  main { display: flex; flex-direction: column; }
+  .searchbar { padding: 8px 12px; position: sticky; top: 46px; order: -1; }
+  .search-box { max-width: none; flex-basis: 100%; }
+  .region-chip { padding: 6px 10px; }
   .night-banner button { margin-left: 0; width: 100%; }
   .mapwrap { height: 52vh; }
   .island-label { font-size: 11px; }

@@ -18,6 +18,8 @@ const DEMOS = {
   } },
 };
 
+const REGIONS = ['전체', '서해5도', '옹진 중부', '강화·북도'];
+
 // 'HH:mm' 일몰 − 주기 시간(분) → 'HH:mm'
 const opsEndOf = (sunset, park = 10) => {
   const [h, m] = sunset.split(':').map(Number);
@@ -58,6 +60,25 @@ export default function Dashboard() {
   const [layers, setLayers] = useState({ nodes: false, hospitals: false, handover: false });
   const [demo, setDemo] = useState(null); // null = 실제 데이터, {} = 데모 켜짐
   const [layersOpen, setLayersOpen] = useState(true);
+  // 섬 검색·권역 필터 (기존 섬 선택 state 를 그대로 사용)
+  const [query, setQuery] = useState('');
+  const [region, setRegion] = useState('전체');
+  const [activeIdx, setActiveIdx] = useState(0);
+  const searchRef = useRef(null);
+  // 인계점 목록에서 고른 지점 (지도 강조용)
+  const [hl, setHl] = useState(null);
+  useEffect(() => setHl(null), [selected]);
+  // Ctrl/Cmd + K: 검색창으로 이동 (이미 검색창에 있으면 아무것도 하지 않음)
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (document.activeElement !== searchRef.current) searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   // 실시간 갱신 표시: 새로 들어온 관측(관측 시각이 바뀐 센서)과 그 센서를 쓰는 섬
   const [fresh, setFresh] = useState(null); // { at, nodes:Set, islands:Set }
   const [tick, setTick] = useState(() => Date.now());
@@ -109,6 +130,18 @@ export default function Dashboard() {
   const er = data.snapshot.hospitals.filter((h) => h.beds);
   const over = er.filter((h) => h.beds.er < 0).length;
   const result = view.results.find((r) => r.id === selected) ?? null;
+  const islandOf = (id) => data.islands.find((i) => i.id === id);
+  // 권역 필터 + 이름 검색 (공백 무시, 부분 일치)
+  const q = query.replace(/\s/g, '');
+  const filtered = view.results.filter((r) => (region === '전체' || islandOf(r.id)?.group === region) && (!q || r.name.includes(q)));
+  const selectIsland = (id) => {
+    setSelected(id);
+    setQuery('');
+    setActiveIdx(0);
+    searchRef.current?.blur();
+  };
+  // 선택한 섬의 공개 인계점 데이터 (islands.json 의 이름 → dashboard 의 좌표)
+  const handovers = result ? (islandOf(result.id)?.handover ?? []).map((n) => data.handover.find((h) => h.name === n)).filter(Boolean) : [];
 
   return (
     <main>
@@ -167,9 +200,57 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="board">
+      {/* 섬 검색 · 권역 필터 */}
+      <div className="searchbar">
+        <div className="search-box">
+          <input
+            ref={searchRef}
+            type="search"
+            className="search-input"
+            placeholder="섬 이름 검색  (Ctrl+K)"
+            aria-label="섬 이름 검색"
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setActiveIdx(0); }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') { e.preventDefault(); setActiveIdx((i) => Math.min(i + 1, filtered.length - 1)); }
+              else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveIdx((i) => Math.max(i - 1, 0)); }
+              else if (e.key === 'Enter' && filtered[activeIdx]) { e.preventDefault(); selectIsland(filtered[activeIdx].id); }
+              else if (e.key === 'Escape') { setQuery(''); e.currentTarget.blur(); }
+            }}
+          />
+          {q && (
+            <ul className="search-results" role="listbox" aria-label="검색 결과">
+              {filtered.length === 0 ? (
+                <li className="search-empty">일치하는 섬이 없습니다. 권역 필터가 "{region}"인지 확인해 주세요.</li>
+              ) : (
+                filtered.map((r, idx) => (
+                  <li key={r.id}>
+                    <button
+                      role="option"
+                      aria-selected={idx === activeIdx}
+                      className={`search-item${idx === activeIdx ? ' active' : ''}`}
+                      onMouseEnter={() => setActiveIdx(idx)}
+                      onClick={() => selectIsland(r.id)}
+                    >
+                      <span>{r.name}<span className="tag">{islandOf(r.id)?.group}</span></span>
+                      <span className={`badge ${r.status}`}>{r.label}</span>
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+          )}
+        </div>
+        <div className="region-chips" role="group" aria-label="권역 필터">
+          {REGIONS.map((g) => (
+            <button key={g} className={`region-chip${region === g ? ' on' : ''}`} aria-pressed={region === g} onClick={() => setRegion(g)}>{g}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className={`board${result ? ' has-sel' : ''}`}>
         <div className="mapwrap">
-          <MapView data={data} view={view} selected={selected} onSelect={setSelected} layers={layers} pulse={fresh} />
+          <MapView data={data} view={view} selected={selected} onSelect={setSelected} layers={layers} pulse={fresh} handovers={handovers} highlight={hl} />
           <details className="layers" open={layersOpen} onToggle={(e) => setLayersOpen(e.currentTarget.open)}>
             <summary>레이어 {layersOpen ? '−' : '+'}</summary>
             <label><input type="checkbox" checked={layers.nodes} onChange={(e) => setLayers({ ...layers, nodes: e.target.checked })} /> 센서 노드 {health.total}곳</label>
@@ -180,19 +261,33 @@ export default function Dashboard() {
             {['go', 'caution', 'nogo', 'unknown'].map((s) => <span key={s}><span className="dot" style={{ background: `var(--${s})` }} />{LABEL[s]}</span>)}
             <span><b>H</b> 헬기 기지</span>
             <span><b style={{ color: 'var(--nogo)' }}>+</b> 권역응급의료센터</span>
+            <span><b style={{ color: 'var(--link)' }}>◆</b> 공개 인계점 데이터</span>
+            {layers.nodes && <span className="legend-nodes">센서 노드: 흰 테두리 지상 AWS · 청록 테두리 해양 관측 · 남색 테두리(큰 원) 공항 METAR — 채움 색 초록 정상 · 노랑 지연 · 회색 결측</span>}
           </div>
         </div>
 
         <aside className="side">
           {result ? (
-            <IslandPanel result={result} demo={!!demo} onClose={() => setSelected(null)} freshNodes={fresh?.nodes} freshAt={fresh?.at} />
+            <IslandPanel
+              result={result}
+              island={islandOf(result.id)}
+              demo={!!demo}
+              checkedAt={view.snapshot.now}
+              handovers={handovers}
+              highlight={hl}
+              onHandover={setHl}
+              onClose={() => setSelected(null)}
+              freshNodes={fresh?.nodes}
+              freshAt={fresh?.at}
+            />
           ) : (
             <div className="section">
               <h2>섬 선택</h2>
-              <p className="muted">지도에서 섬을 누르거나 아래 목록에서 고르면 판정 근거와 이송 병원 추천이 표시됩니다.</p>
+              <p className="muted">위 검색창이나 지도, 아래 목록에서 섬을 고르면 판정 근거와 참고 병원이 표시됩니다.</p>
+              {filtered.length === 0 && <p className="muted">"{region}" 권역에 일치하는 섬이 없습니다.</p>}
               <div className="island-list">
-                {view.results.map((r) => (
-                  <button key={r.id} className="island-btn" onClick={() => setSelected(r.id)}>
+                {filtered.map((r) => (
+                  <button key={r.id} className="island-btn" onClick={() => selectIsland(r.id)}>
                     <span>{r.name}{data.islands.find((i) => i.id === r.id)?.bridge && <span className="tag">다리</span>}{r.warning && <span className="warn-dot" title={r.warning.text}>⚠</span>}</span>
                     <span className={`badge ${r.status}`}>{r.label}</span>
                   </button>

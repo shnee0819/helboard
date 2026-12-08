@@ -1,6 +1,6 @@
 'use client';
 // Leaflet 지도: 섬(판정 색) · 헬기 기지 · 권역센터 + 토글 레이어(센서 노드·전체 병원·인계점)
-// 섬을 고르면 판정에 쓴 관측소·추천 병원·기지를 점선으로 잇는다
+// 섬을 고르면 판정에 쓴 관측소·참고 병원·기지를 점선으로 잇는다 (위치 관계 참고선, 실제 비행 경로 아님)
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { LABEL } from '@/lib/judge.mjs';
@@ -20,7 +20,7 @@ const COLOR = { go: '#1e9655', caution: '#d99a00', nogo: '#d63838', unknown: '#8
 const FRESH = { ok: '#1f9d55', late: '#e0a100', missing: '#8a94a3' };
 const SOURCE_NAME = { aws: '지상 AWS', sea: '해양 관측', metar: '공항 METAR' };
 
-export default function MapView({ data, view, selected, onSelect, layers, pulse }) {
+export default function MapView({ data, view, selected, onSelect, layers, pulse, handovers, highlight }) {
   const box = useRef(null);
   const map = useRef(null);
   const groups = useRef({});
@@ -66,7 +66,7 @@ export default function MapView({ data, view, selected, onSelect, layers, pulse 
     m.on('moveend zoomend resize', placeLabels);
     const placeTimer = setTimeout(placeLabels, 0);
     L.control.scale({ metric: true, imperial: false, position: 'bottomright', maxWidth: 120 }).addTo(m);
-    for (const k of ['nodes', 'hospitals', 'handover', 'links', 'fixed', 'islands', 'pulse']) groups.current[k] = L.layerGroup().addTo(m);
+    for (const k of ['nodes', 'hospitals', 'handover', 'links', 'fixed', 'islands', 'hl', 'pulse']) groups.current[k] = L.layerGroup().addTo(m);
     map.current = m;
     m.on('zoomend', () => setZoom(m.getZoom()));
     // 화면 크기가 바뀌면(창 크기, 모바일 회전 등) 지도 크기 다시 계산
@@ -207,8 +207,8 @@ export default function MapView({ data, view, selected, onSelect, layers, pulse 
     if (wind?.station) line(nodeById(wind.station.id), '#1f9d55', `지상 바람: ${wind.station.name} (${wind.station.km}km)`);
     if (sea?.station) line(nodeById(sea.station.id), '#0e7490', `해상 상태: ${sea.station.name} (${sea.station.km}km)`);
     if (vis?.station) line(nodeById(vis.station.id), '#64748b', `시정·운고(공항 참고): ${vis.station.name}`);
-    if (r.hospitals[0]) line(r.hospitals[0], '#d93a3a', `추천 병원: ${r.hospitals[0].name}`);
-    L.polyline([[data.base.lat, data.base.lon], [i.lat, i.lon]], { color: '#13233a', weight: 2, opacity: 0.6 }).bindTooltip('기지 → 섬 (비행 경로, 직선 가정)').addTo(g);
+    if (r.hospitals[0]) line(r.hospitals[0], '#d93a3a', `병상·거리 기준 참고 병원: ${r.hospitals[0].name}`);
+    L.polyline([[data.base.lat, data.base.lon], [i.lat, i.lon]], { color: '#13233a', weight: 2, opacity: 0.6 }).bindTooltip('기지 → 섬 위치 관계 참고선 (실제 비행 경로 아님)').addTo(g);
     // 경로상 기상: 경로 양옆 8km 안 관측소, 가장 바람 센 곳 강조
     const routeF = r.factors.find((f) => f.key === 'route');
     for (const st of routeF?.route ?? []) {
@@ -225,6 +225,24 @@ export default function MapView({ data, view, selected, onSelect, layers, pulse 
       map.current.flyTo([i.lat, i.lon], Math.max(map.current.getZoom(), 9), { duration: 0.8 });
     }
   }, [data, view, selected]);
+
+  // 선택한 섬의 공개 인계점 데이터(◆) — 레이어 토글과 무관하게 표시, 목록에서 고른 지점은 크게 강조
+  useEffect(() => {
+    const g = groups.current.hl;
+    if (!g) return;
+    g.clearLayers();
+    for (const h of handovers ?? []) {
+      const on = highlight?.name === h.name;
+      const size = on ? 22 : 14;
+      L.marker([h.lat, h.lon], {
+        icon: L.divIcon({ className: '', html: `<div class="mk-handover${on ? ' on' : ''}" style="width:${size}px;height:${size}px"></div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] }),
+        zIndexOffset: on ? 1000 : 500,
+      })
+        .bindTooltip(`공개 인계점 데이터 · ${h.name}`, on ? { permanent: true, direction: 'top', offset: [0, -12] } : undefined)
+        .addTo(g);
+    }
+    if (highlight && map.current) map.current.panTo([highlight.lat, highlight.lon], { animate: true });
+  }, [handovers, highlight]);
 
   return <div ref={box} className="map" />;
 }

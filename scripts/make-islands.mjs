@@ -18,7 +18,8 @@ const ISLANDS = [
   { id: 'mungap', name: '문갑도', group: '옹진 중부', match: /^문갑도/ },
   { id: 'jawol', name: '자월도', group: '옹진 중부', match: /^자월도 헬기장/ },
   { id: 'seungbong', name: '승봉도', group: '옹진 중부', match: /^승봉도/ },
-  { id: 'daeijak', name: '대이작도', group: '옹진 중부', match: /^대이작도 헬기장/ },
+  // exclude: 거리(2.5km) 안이지만 다른 섬에 속한 인계점 — 명시적으로 하나씩만 제외 (12/09: 소이작도는 별개의 섬)
+  { id: 'daeijak', name: '대이작도', group: '옹진 중부', match: /^대이작도 헬기장/, exclude: ['소이작도 해군헬기장(예비)'] },
   { id: 'yeongheung', name: '영흥도', group: '옹진 중부', match: /^영흥/, bridge: true },
   { id: 'jangbong', name: '장봉도', group: '강화·북도', match: /^장봉도/ },
   { id: 'seongmo', name: '석모도', group: '강화·북도', match: /^석모도/, bridge: true },
@@ -43,7 +44,7 @@ const out = ISLANDS.map((d) => {
   }
   // 섬 대표점에서 2.5km 안의 공식 인계점 (5km 로 하면 이웃 섬 인계점이 섞임)
   const near = handover
-    .filter((h) => h.island)
+    .filter((h) => h.island && !(d.exclude ?? []).includes(h.name))
     .map((h) => ({ name: h.name, km: Math.hypot((h.lat - lat) * 111, (h.lon - lon) * 88) }))
     .filter((h) => h.km <= 2.5)
     .sort((a, b) => a.km - b.km)
