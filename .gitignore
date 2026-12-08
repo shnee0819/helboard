@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 수집 DB (서버마다 따로 쌓임)
+/data/*.db
+/data/*.db-*
