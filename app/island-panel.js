@@ -1,0 +1,110 @@
+'use client';
+// 섬 상세: 판정 + 근거 + 항목별 값(관측/참고/지연) + 최근 변화 + 이송 병원 추천(점수 내역)
+import { useEffect, useState } from 'react';
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
+
+const ICON = { go: '🟢', caution: '🟡', nogo: '🔴', unknown: '⚪' };
+
+export default function IslandPanel({ result, demo, onClose }) {
+  const [detail, setDetail] = useState(null);
+  useEffect(() => {
+    setDetail(null);
+    fetch(`/api/island/${result.id}`, { cache: 'no-store' }).then((r) => r.json()).then(setDetail).catch(() => {});
+  }, [result.id]);
+
+  const sun = result.factors.find((f) => f.key === 'sun');
+  return (
+    <>
+      <div className="section">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ margin: 0 }}>{result.name}</h2>
+          <button onClick={onClose} style={{ border: 0, background: 'none', color: 'var(--muted)' }}>← 목록</button>
+        </div>
+        <div className="verdict">
+          <span className={`badge ${result.status}`} style={{ fontSize: 16, padding: '4px 12px' }}>{result.label}</span>
+          {demo && <span className="tag" style={{ background: '#ede9fe', color: '#5b21b6' }}>데모 값</span>}
+        </div>
+        {result.reasons.length > 0 && (
+          <ul className="reasons">{result.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+        )}
+        {result.status === 'go' && <p className="muted" style={{ margin: 0 }}>설정된 교육용 기준을 모두 충족해요.</p>}
+      </div>
+
+      <div className="section">
+        <h2>판정 근거</h2>
+        {result.factors.map((f) => (
+          <div className="factor" key={f.key}>
+            <span>{ICON[f.status ?? 'unknown']}</span>
+            <div>
+              <div className="name">
+                {f.name}
+                {f.station?.label === '관측' && <span className="tag obs">관측 · {f.station.km}km</span>}
+                {f.station?.label === '참고' && <span className="tag ref">참고 · {f.station.km}km</span>}
+                {f.station?.state === 'late' && <span className="tag late">지연 {f.station.age}분</span>}
+              </div>
+              <div>{f.text}</div>
+              {f.station && <div className="muted small">출처: {f.station.name}{f.station.age !== null && f.station.age !== undefined ? ` · ${f.station.age}분 전 관측` : ''}</div>}
+              {f.substitute && (
+                <div className="subst">주 관측소: {f.substitute.from} ({f.substitute.fromState === 'missing' ? '결측' : '지연'}) → 대체: {f.station.name} ({f.station.km}km)</div>
+              )}
+              {f.key === 'wind' && f.rain !== null && f.rain !== undefined && <div className="muted small">1시간 강수 {f.rain} mm</div>}
+            </div>
+          </div>
+        ))}
+        {result.notes.length > 0 && <p className="muted small" style={{ marginBottom: 0 }}>※ {result.notes.join(' · ')}</p>}
+      </div>
+
+      <div className="section">
+        <h2>최근 변화</h2>
+        {!detail ? <p className="muted">불러오는 중…</p> : (
+          <>
+            <Trend title={detail.trend.wind ? `지상 바람 · ${detail.trend.wind.name} (최근 1시간)` : null} points={detail.trend.wind?.points} keys={[['ws', '풍속', '#2563eb'], ['gust', '순간최대', '#d93a3a']]} unit="m/s" ref1={10} ref2={15} />
+            <Trend title={detail.trend.sea ? `해상 · ${detail.trend.sea.name} (최근 3시간)` : null} points={detail.trend.sea?.points} keys={[['ws', '해상풍', '#0e7490'], ['wave', '파고(m)', '#7c3aed']]} unit="" />
+          </>
+        )}
+      </div>
+
+      <div className="section">
+        <h2>이송 병원 추천</h2>
+        {result.islandHospital && (
+          <div className="banner-island">🏥 현장 1차 안정화 거점: <b>{result.islandHospital.name}</b> (섬 안, 응급실 {result.islandHospital.bedsText}) — 추천 순위에서는 제외</div>
+        )}
+        {sun?.flight && <p className="muted small" style={{ marginTop: 0 }}>단순 계산: 기지 → {result.name} → {sun.flight.to} {sun.flight.km}km, 비행 {sun.flight.minutes}분 + 현장 15분 → 귀환 예정 {sun.flight.back}</p>}
+        {(detail?.hospitals ?? result.hospitals).map((h, idx) => (
+          <div className="hosp" key={h.hpid}>
+            <div className="top">
+              <span><b>{idx + 1}.</b> {h.name}</span>
+              <span className="score">{h.score}점</span>
+            </div>
+            <div className="muted small">{h.level} · {h.km}km · 응급실 <b style={{ color: h.bedsText.includes('과밀') ? 'var(--nogo)' : undefined }}>{h.bedsText}</b>{h.bedsState === 'late' ? ` (${h.bedsAge}분 전)` : ''}</div>
+            <div className="calc">등급 +{h.breakdown.tier} · 병상 {h.breakdown.beds >= 0 ? '+' : ''}{h.breakdown.beds} · 거리 {h.breakdown.dist}</div>
+          </div>
+        ))}
+        <p className="muted small" style={{ marginBottom: 0 }}>점수 = 등급 + 병상 − 0.5×거리(km). 교육용 설정값이며 실제 이송 결정 기준이 아니에요.</p>
+      </div>
+    </>
+  );
+}
+
+function Trend({ title, points, keys, unit, ref1, ref2 }) {
+  if (!title) return <p className="muted small">관측소 없음</p>;
+  if (!points?.length) return <p className="muted small">{title}: 기록 없음</p>;
+  const data = points.map((p) => ({ ...p, t: `${p.tm.slice(8, 10)}:${p.tm.slice(10, 12)}` }));
+  return (
+    <div style={{ marginBottom: 8 }}>
+      <div className="muted small">{title}</div>
+      <div className="spark">
+        <ResponsiveContainer>
+          <LineChart data={data} margin={{ top: 6, right: 6, bottom: 0, left: -24 }}>
+            <XAxis dataKey="t" fontSize={10} interval="preserveStartEnd" />
+            <YAxis fontSize={10} />
+            <Tooltip formatter={(v, n) => [`${v}${unit ? ' ' + unit : ''}`, n]} />
+            {ref1 && <ReferenceLine y={ref1} stroke="#e0a100" strokeDasharray="3 3" />}
+            {ref2 && <ReferenceLine y={ref2} stroke="#d93a3a" strokeDasharray="3 3" />}
+            {keys.map(([k, name, color]) => <Line key={k} dataKey={k} name={name} stroke={color} dot={false} strokeWidth={2} connectNulls isAnimationActive={false} />)}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}

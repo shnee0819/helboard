@@ -1,0 +1,81 @@
+import { CONFIG } from '@/lib/judge.mjs';
+
+export const metadata = { title: 'HELBOARD · 소개' };
+
+export default function About() {
+  const c = CONFIG;
+  return (
+    <div className="page prose">
+      <h1>HELBOARD 소개</h1>
+      <p className="muted">"이 섬에서 환자가 생기면, 지금 헬기가 올 수 있을까?"</p>
+
+      <div className="panel">
+        <h2>왜 만들었나</h2>
+        <ul>
+          <li>인천에는 배로 몇 시간 걸리는 섬이 많아, 중증 환자에게는 헬기가 사실상 유일한 빠른 이송 수단이에요.</li>
+          <li>그런데 출동을 판단하려면 기상, 해상 상태, 일몰, 착륙 지점(인계점), 받아 줄 병원 병상을 여러 기관 시스템에서 따로 확인해야 해요.</li>
+          <li>기상청 LAMIS-A 같은 항공기상 서비스는 날씨 위주예요. HELBOARD는 <b>기상 + 해양 + 일몰 + 인계점 + 응급실 병상</b>을 한 화면에 모아요.</li>
+        </ul>
+      </div>
+
+      <div className="panel">
+        <h2>IoT 데이터 구조</h2>
+        <p>공공 센서망을 "센서 노드"로 묶어 10분마다 수집하고, 노드마다 마지막 수신 시각으로 정상·지연·결측을 표시해요.</p>
+        <ul>
+          <li><b>지상 AWS 26곳</b> (기상청 API허브, 1분 관측) — 지상 바람·강수</li>
+          <li><b>해양 관측 20곳</b> (파고부이·등표·조위관측소) — 해상 바람·파고</li>
+          <li><b>공항 METAR 2곳</b> (인천·김포) — 시정·운고 (섬 직접 관측이 아닌 참고값)</li>
+          <li><b>응급실 가용병상 21곳</b> (국립중앙의료원, 수 분 단위 갱신) · <b>응급의료기관 28곳</b> 위치·등급</li>
+          <li><b>일출·일몰·시민박명</b> (한국천문연구원) · <b>닥터헬기 인계점</b> (인천광역시 공공데이터)</li>
+        </ul>
+        <p className="muted small">구조: 공공 API → 수집기(10분, AWS EC2) → SQLite → Next.js 웹. API가 느리거나 끊기면 지점별 재요청·재시도로 받을 수 있는 만큼 받고, 요청 수·성공률을 기록해요.</p>
+      </div>
+
+      <div className="panel">
+        <h2>판정 기준 (교육용 설정값)</h2>
+        <p>하나라도 No-Go면 최종 No-Go. 핵심 데이터(지상 바람, 일몰)가 없거나 오래되면 <b>판단 불가</b>로 표시하고 억지로 판정하지 않아요.</p>
+        <table className="t">
+          <thead><tr><th>항목</th><th>Go</th><th>주의</th><th>No-Go</th></tr></thead>
+          <tbody>
+            <tr><td>지상 바람 (풍속·순간최대 중 큰 값)</td><td>&lt; {c.wind.caution} m/s</td><td>{c.wind.caution}~{c.wind.nogo} m/s</td><td>≥ {c.wind.nogo} m/s</td></tr>
+            <tr><td>시정 (공항 참고)</td><td>≥ {c.vis.caution / 1000} km</td><td>{c.vis.nogo / 1000}~{c.vis.caution / 1000} km</td><td>&lt; {c.vis.nogo / 1000} km</td></tr>
+            <tr><td>운고 (공항 참고)</td><td>≥ {c.ceiling.caution} ft</td><td>{c.ceiling.nogo}~{c.ceiling.caution} ft</td><td>&lt; {c.ceiling.nogo} ft</td></tr>
+            <tr><td>귀환 예정 시각 (단순 계산)</td><td>일몰 전</td><td>일몰 ~ 시민박명 끝</td><td>시민박명 끝 이후</td></tr>
+            <tr><td>해상 상태 (별도 항목)</td><td>—</td><td>해상풍 ≥ {c.sea.wind} m/s 또는 파고 ≥ {c.sea.wave} m</td><td>—</td></tr>
+          </tbody>
+        </table>
+        <ul className="small">
+          <li>귀환 예정 시각 = 지금 + (기지 → 섬 → 병원 직선거리 ÷ 가정 순항속도 {c.speedKmh} km/h) + 가정 현장 처리 {c.sceneMin}분</li>
+          <li>관측소 거리: {c.dist.observed} km 이내 "관측", {c.dist.max} km까지 "참고", 그 밖은 판단 불가. 섬 AWS가 끊기면 다음으로 가까운 지상 AWS로 대체하고 화면에 표시해요. 해양 관측은 지상 바람을 대신하지 않아요.</li>
+          <li>데이터 지연 기준(관측 시각 기준): 지상 AWS {c.stale.aws[0]}분 지연 · {c.stale.aws[1]}분 결측, 해양 {c.stale.sea[0]} · {c.stale.sea[1]}분, 공항 {c.stale.metar[0]} · {c.stale.metar[1]}분</li>
+        </ul>
+      </div>
+
+      <div className="panel">
+        <h2>이송 병원 추천 (교육용 점수)</h2>
+        <p>점수 = 등급 점수 + 병상 점수 − {c.perKm} × 거리(km). 화면에 계산 내역을 그대로 보여 줘요.</p>
+        <ul className="small">
+          <li>등급: 권역응급의료센터 {c.tier['권역응급의료센터']} · 지역응급의료센터 {c.tier['지역응급의료센터']} · 지역응급의료기관 {c.tier['지역응급의료기관']} (응급실운영신고기관 제외)</li>
+          <li>응급실 병상: 3석 이상 +{c.beds.many} · 1~2석 +{c.beds.few} · 0석 0 · 음수(과밀) {c.beds.over}. 음수는 "0석 (과밀 +N)"으로 표시해요.</li>
+          <li>섬 안 병원(인천의료원 백령병원)은 순위에서 빼고 "현장 1차 안정화 거점"으로 따로 안내해요.</li>
+        </ul>
+      </div>
+
+      <div className="panel">
+        <h2>한계</h2>
+        <ul>
+          <li>실제 운항 허가·출동 결정을 대신하지 않는 <b>교육용 시뮬레이션</b>이에요. 기준값은 학습용으로 정한 값이에요.</li>
+          <li>섬에는 시정·운고 관측이 없어 공항 값을 참고로만 보여 줘요. 비행시간은 직선거리 기반 단순 계산이에요.</li>
+          <li>인계점 원본 데이터 중 좌표 오류 3곳(초 값이 60 이상, 다른 지역 좌표 복사)은 고쳐 쓰지 않고 지도에서 뺐어요. 백령·대청·소청도는 공개된 인계점 데이터가 없어요.</li>
+          <li>데모 모드의 강풍·해무·시간 이동 값은 화면에서만 바뀌고 저장되지 않아요.</li>
+        </ul>
+      </div>
+
+      <div className="panel">
+        <h2>데이터 출처</h2>
+        <p className="small">기상청 API허브(지상 AWS, 해양 관측, 공항 METAR, 지점정보) · 공공데이터포털: 국립중앙의료원 전국 응급의료기관 정보 조회서비스, 한국천문연구원 출몰시각 정보, 인천광역시 응급의료 전용헬기 인계점 현황 · 지도: OpenStreetMap. 공공누리 제1유형(출처 표시).</p>
+        <p className="small">소스 코드: <a href="https://github.com/shnee0819/helboard" style={{ textDecoration: 'underline' }}>github.com/shnee0819/helboard</a></p>
+      </div>
+    </div>
+  );
+}

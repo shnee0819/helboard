@@ -1,0 +1,126 @@
+'use client';
+// 상황판: 지도 + IoT 상태 막대 + 섬 목록/상세 + 데모 모드
+// 데모 모드는 브라우저 안에서만 값을 바꿔 판정을 다시 계산한다 (DB 에 저장하지 않음)
+import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { judgeAll, nodeHealth, LABEL } from '@/lib/judge.mjs';
+import IslandPanel from './island-panel';
+
+const MapView = dynamic(() => import('./map-view'), { ssr: false, loading: () => <div className="loading">지도를 불러오는 중…</div> });
+
+const DEMOS = {
+  wind: { label: '강풍 (+12 m/s)', apply: (s) => ({ ...s, nodes: s.nodes.map((n) => (n.source === 'aws' && n.obs ? { ...n, obs: { ...n.obs, ws: (n.obs.ws ?? 0) + 12, gust: (n.obs.gust ?? 0) + 12 } } : n)) }) },
+  fog: { label: '해무 (시정 0.8km · 운고 300ft)', apply: (s) => ({ ...s, nodes: s.nodes.map((n) => (n.source === 'metar' && n.obs ? { ...n, obs: { ...n.obs, vis: 800, ceiling: 300 } } : n)) }) },
+  noon: { label: '낮 12시로 이동', apply: (s) => {
+    const kstDay = new Date(new Date(s.now).getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+    return { ...s, now: new Date(`${kstDay}T12:00:00+09:00`).toISOString() };
+  } },
+};
+
+const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }) : '-');
+
+export default function Dashboard() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [layers, setLayers] = useState({ nodes: false, hospitals: false, handover: false });
+  const [demo, setDemo] = useState(null); // null = 실제 데이터, {} = 데모 켜짐
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch('/api/dashboard', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => { if (!alive) return; if (d.error) setError(d.error); else { setData(d); setError(null); } })
+        .catch((e) => alive && setError(e.message));
+    load();
+    const t = setInterval(load, 60_000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+
+  // 데모 모드면 브라우저에서 값을 바꿔 다시 판정
+  const view = useMemo(() => {
+    if (!data) return null;
+    if (!demo) return { snapshot: data.snapshot, results: data.results, health: data.health };
+    let s = data.snapshot;
+    for (const k of Object.keys(demo)) if (demo[k]) s = DEMOS[k].apply(s);
+    return { snapshot: s, results: judgeAll(data.islands, s), health: nodeHealth(data.snapshot) };
+  }, [data, demo]);
+
+  if (error && !data) return <div className="loading">데이터를 불러오지 못했어요: {error}</div>;
+  if (!data || !view) return <div className="loading">실시간 데이터를 불러오는 중…</div>;
+
+  const { health } = view;
+  const counts = view.results.reduce((c, r) => ({ ...c, [r.status]: (c[r.status] ?? 0) + 1 }), {});
+  const sunToday = data.snapshot.sun?.[0];
+  const er = data.snapshot.hospitals.filter((h) => h.beds);
+  const over = er.filter((h) => h.beds.er < 0).length;
+  const result = view.results.find((r) => r.id === selected) ?? null;
+
+  return (
+    <main>
+      {demo && (
+        <div className="demo-banner">
+          <span>⚠ 데모 모드 — 화면에서만 바꾼 가상 값입니다 (저장되지 않음)</span>
+          {Object.entries(DEMOS).map(([k, d]) => (
+            <button key={k} className={demo[k] ? 'on' : ''} onClick={() => setDemo({ ...demo, [k]: !demo[k] })}>{d.label}</button>
+          ))}
+          <button onClick={() => setDemo(null)}>데모 끄기</button>
+        </div>
+      )}
+      <div className="statusbar">
+        <span className="chip" title="기상청 지상 AWS·해양 관측·공항 METAR 센서 노드">
+          <span className="dot pulse" style={{ background: 'var(--go)' }} />
+          센서 노드 <b>{health.total}</b>곳 중 <b>{health.ok}</b>곳 정상
+          {health.late > 0 && <> · 지연 <b>{health.late}</b></>}
+          {health.missing > 0 && <> · 결측 <b>{health.missing}</b></>}
+        </span>
+        <span className="chip">마지막 수집 <b>{timeOf(data.snapshot.lastRun)}</b></span>
+        <span className="chip">응급실 <b>{er.length}</b>곳{over > 0 && <> · 과밀 <b style={{ color: 'var(--nogo)' }}>{over}</b></>}</span>
+        {sunToday && <span className="chip">일몰 <b>{sunToday.sunset}</b> · 시민박명 끝 <b>{sunToday.civil_dusk}</b></span>}
+        <span className="chip">
+          {['go', 'caution', 'nogo', 'unknown'].map((s) => counts[s] ? <span key={s} className={`badge ${s}`} style={{ marginRight: 4 }}>{LABEL[s]} {counts[s]}</span> : null)}
+        </span>
+        {!demo && <button className="demo-toggle" onClick={() => setDemo({})}>데모 모드</button>}
+      </div>
+
+      <div className="board">
+        <div className="mapwrap">
+          <MapView data={data} view={view} selected={selected} onSelect={setSelected} layers={layers} />
+          <div className="layers">
+            <b>레이어</b>
+            <label><input type="checkbox" checked={layers.nodes} onChange={(e) => setLayers({ ...layers, nodes: e.target.checked })} /> 센서 노드 {health.total}곳</label>
+            <label><input type="checkbox" checked={layers.hospitals} onChange={(e) => setLayers({ ...layers, hospitals: e.target.checked })} /> 전체 응급의료기관 {data.snapshot.hospitals.length}곳</label>
+            <label><input type="checkbox" checked={layers.handover} onChange={(e) => setLayers({ ...layers, handover: e.target.checked })} /> 닥터헬기 인계점 {data.handover.length}곳</label>
+          </div>
+          <div className="legend">
+            {['go', 'caution', 'nogo', 'unknown'].map((s) => <span key={s}><span className="dot" style={{ background: `var(--${s})` }} />{LABEL[s]}</span>)}
+            <span><b style={{ color: '#13233a' }}>H</b> 헬기 기지</span>
+            <span><b style={{ color: '#d93a3a' }}>+</b> 권역응급의료센터</span>
+          </div>
+        </div>
+
+        <aside className="side">
+          {result ? (
+            <IslandPanel result={result} demo={!!demo} onClose={() => setSelected(null)} />
+          ) : (
+            <div className="section">
+              <h2>섬을 선택하세요</h2>
+              <p className="muted">지도에서 섬을 누르거나 아래 목록에서 고르면 판정 근거와 이송 병원 추천이 나와요.</p>
+              <div className="island-list">
+                {view.results.map((r) => (
+                  <button key={r.id} className="island-btn" onClick={() => setSelected(r.id)}>
+                    <span>{r.name}{data.islands.find((i) => i.id === r.id)?.bridge && <span className="tag">다리</span>}</span>
+                    <span className={`badge ${r.status}`}>{r.label}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="muted small" style={{ marginTop: 12 }}>
+                판정 기준은 교육용 설정값입니다. 시정·운고는 섬 직접 관측이 아닌 공항(인천·김포) 값을 참고합니다. 자세한 기준은 <a href="/about" style={{ textDecoration: 'underline' }}>소개</a>에서 볼 수 있어요.
+              </p>
+            </div>
+          )}
+        </aside>
+      </div>
+    </main>
+  );
+}

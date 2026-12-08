@@ -1,0 +1,176 @@
+[
+  {
+    "id": "baengnyeong",
+    "name": "백령도",
+    "group": "서해5도",
+    "bridge": false,
+    "lat": 37.97396,
+    "lon": 124.71237,
+    "coordSource": "지상 AWS: 백령도",
+    "handover": []
+  },
+  {
+    "id": "daecheong",
+    "name": "대청도",
+    "group": "서해5도",
+    "bridge": false,
+    "lat": 37.8246278,
+    "lon": 124.6986399,
+    "coordSource": "OpenStreetMap 지명 좌표",
+    "handover": []
+  },
+  {
+    "id": "socheong",
+    "name": "소청도",
+    "group": "서해5도",
+    "bridge": false,
+    "lat": 37.76024,
+    "lon": 124.72912,
+    "coordSource": "지상 AWS: 소청도",
+    "handover": []
+  },
+  {
+    "id": "daeyeonpyeong",
+    "name": "대연평도",
+    "group": "서해5도",
+    "bridge": false,
+    "lat": 37.662222,
+    "lon": 125.704722,
+    "coordSource": "인계점: 대연평도 축구장",
+    "handover": [
+      "대연평도 축구장",
+      "대연평도 서부리 헬기장"
+    ]
+  },
+  {
+    "id": "soyeonpyeong",
+    "name": "소연평도",
+    "group": "서해5도",
+    "bridge": false,
+    "lat": 37.614167,
+    "lon": 125.717222,
+    "coordSource": "인계점: 소연평도 헬기장",
+    "handover": [
+      "소연평도 헬기장"
+    ]
+  },
+  {
+    "id": "deokjeok",
+    "name": "덕적도",
+    "group": "옹진 중부",
+    "bridge": false,
+    "lat": 37.221944,
+    "lon": 126.110278,
+    "coordSource": "인계점: 덕적도 서포리 헬기장",
+    "handover": [
+      "덕적도 서포리 헬기장"
+    ]
+  },
+  {
+    "id": "mungap",
+    "name": "문갑도",
+    "group": "옹진 중부",
+    "bridge": false,
+    "lat": 37.170556,
+    "lon": 126.1125,
+    "coordSource": "인계점: 문갑도 헬기장",
+    "handover": [
+      "문갑도 헬기장"
+    ]
+  },
+  {
+    "id": "jawol",
+    "name": "자월도",
+    "group": "옹진 중부",
+    "bridge": false,
+    "lat": 37.249722,
+    "lon": 126.310556,
+    "coordSource": "인계점: 자월도 헬기장",
+    "handover": [
+      "자월도 헬기장",
+      "자월분교 운동장"
+    ]
+  },
+  {
+    "id": "seungbong",
+    "name": "승봉도",
+    "group": "옹진 중부",
+    "bridge": false,
+    "lat": 37.170556,
+    "lon": 126.306111,
+    "coordSource": "인계점: 승봉도 헬기장",
+    "handover": [
+      "승봉도 헬기장"
+    ]
+  },
+  {
+    "id": "daeijak",
+    "name": "대이작도",
+    "group": "옹진 중부",
+    "bridge": false,
+    "lat": 37.176944,
+    "lon": 126.251667,
+    "coordSource": "인계점: 대이작도 헬기장",
+    "handover": [
+      "대이작도 헬기장",
+      "소이작도 해군헬기장(예비)"
+    ]
+  },
+  {
+    "id": "yeongheung",
+    "name": "영흥도",
+    "group": "옹진 중부",
+    "bridge": true,
+    "lat": 37.241944,
+    "lon": 126.441667,
+    "coordSource": "인계점: 영흥 화력발전소 헬기장",
+    "handover": [
+      "영흥 화력발전소 헬기장"
+    ]
+  },
+  {
+    "id": "jangbong",
+    "name": "장봉도",
+    "group": "강화·북도",
+    "bridge": false,
+    "lat": 37.522778,
+    "lon": 126.327222,
+    "coordSource": "인계점: 장봉도 헬기장",
+    "handover": [
+      "장봉도 헬기장",
+      "삼목초 장봉분교"
+    ]
+  },
+  {
+    "id": "seongmo",
+    "name": "석모도",
+    "group": "강화·북도",
+    "bridge": true,
+    "lat": 37.705556,
+    "lon": 126.32,
+    "coordSource": "인계점: 석모도 힐링공원 축구장",
+    "handover": [
+      "석모도 힐링공원 축구장"
+    ]
+  },
+  {
+    "id": "bolum",
+    "name": "볼음도",
+    "group": "강화·북도",
+    "bridge": false,
+    "lat": 37.6873,
+    "lon": 126.19342,
+    "coordSource": "지상 AWS: 볼음도",
+    "handover": []
+  },
+  {
+    "id": "gyodong",
+    "name": "교동도",
+    "group": "강화·북도",
+    "bridge": true,
+    "lat": 37.78944,
+    "lon": 126.29164,
+    "coordSource": "지상 AWS: 교동",
+    "handover": []
+  }
+]

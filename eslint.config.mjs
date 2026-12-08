@@ -20,6 +20,10 @@ const eslintConfig = [
       "next-env.d.ts",
     ],
   },
+  {
+    // 한국어 문장 속 큰따옴표("...")를 그대로 쓰기 위해 끈다 (표기 규칙, 동작과 무관)
+    rules: { "react/no-unescaped-entities": "off" },
+  },
 ];
 
 export default eslintConfig;
