@@ -237,14 +237,15 @@ table.t th { color: var(--muted); font-weight: 600; }
 .prose p, .prose li, .prose b { text-wrap: pretty; }
 
 /* ── 소개: 만든 이유 카드 ── */
-.why-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.why-cards { --why-gap: 30px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--why-gap); margin-top: 10px; }
 .why-card { position: relative; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
 .why-card.accent { border-color: var(--accent); }
 .why-card > b { font-size: 15px; line-height: 1.45; }
 .why-card p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--muted); max-width: none; }
 .why-step { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
 /* 카드 사이 흐름 화살표 (PC) */
-.why-card:not(:last-child)::after { content: '→'; position: absolute; right: -11px; top: 50%; transform: translate(50%, -50%); color: var(--muted); font-weight: 700; }
+/* 카드 사이 간격의 정중앙에 화살표 (카드 테두리와 겹치지 않게) */
+.why-card:not(:last-child)::after { content: '→'; position: absolute; right: calc(var(--why-gap) / -2); top: 50%; transform: translate(50%, -50%); color: var(--accent); font-weight: 800; font-size: 16px; line-height: 1; }
 
 /* ── 소개: IoT 데이터 구조 (왼쪽 글 · 오른쪽 구조도) ── */
 .iot-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: center; margin-top: 6px; }
@@ -282,7 +283,8 @@ table.t th { color: var(--muted); font-weight: 600; }
 
 @media (max-width: 760px) {
   .why-cards, .iot-grid, .rule-grid { grid-template-columns: 1fr; }
-  .why-card:not(:last-child)::after { content: '↓'; right: 50%; top: auto; bottom: -11px; transform: translate(50%, 50%); }
+  .why-cards { --why-gap: 26px; }
+  .why-card:not(:last-child)::after { content: '↓'; right: 50%; top: auto; bottom: calc(var(--why-gap) / -2); transform: translate(50%, 50%); }
 }
 .prose a, .side a { color: var(--link); }
 .loading { padding: 40px; text-align: center; color: var(--muted); }
