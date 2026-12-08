@@ -92,12 +92,6 @@ export default function Analysis() {
 
       <div className="panel">
         <h2>시간대별 판정 분포</h2>
-        <Insight
-          purpose="시간대마다 몇 개 섬이 출동 가능했는지, 막혔다면 원인이 무엇인지 봅니다."
-          meaning="일몰 원인은 날씨와 상관없이 매일 같은 시간에 반복되는 제약이고, 기상 원인은 날마다 달라지는 제약입니다. 둘을 나눠 봐야 '날씨 때문에 못 간 시간'을 정확히 알 수 있습니다."
-          use="하루 중 닥터헬기가 실제로 출동할 수 있는 시간이 얼마나 되는지 설명할 때 씁니다."
-          now={`최근 ${a.hoursCovered}개 시점 중 Go·주의인 섬이 있던 시점 ${goHours}개 · 기상 원인 제한이 있던 시점 ${weatherHours}개`}
-        />
         <p className="muted small">섬 15곳을 1시간마다 다시 판정한 결과입니다. 아래 그래프는 제한 원인을 기상과 운항 시간(일몰)으로 나눠 보여 줍니다. 운항 시간 제한은 정해진 규칙(귀환 예정 시각 vs 운항 종료 시각)에서 나오는 값입니다.</p>
         <div className="chart">
           <ResponsiveContainer>
@@ -127,21 +121,18 @@ export default function Analysis() {
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <Insight
+          purpose="시간대마다 몇 개 섬이 출동 가능했는지, 막혔다면 원인이 무엇인지 봅니다."
+          meaning="일몰 원인은 날씨와 상관없이 매일 같은 시간에 반복되는 제약이고, 기상 원인은 날마다 달라지는 제약입니다. 둘을 나눠 봐야 '날씨 때문에 못 간 시간'을 정확히 알 수 있습니다."
+          use="하루 중 닥터헬기가 실제로 출동할 수 있는 시간이 얼마나 되는지 설명할 때 씁니다."
+          now={`최근 ${a.hoursCovered}개 시점 중 Go·주의인 섬이 있던 시점 ${goHours}개 · 기상 원인 제한이 있던 시점 ${weatherHours}개`}
+        />
       </div>
 
       {a.wind?.islands?.length > 0 && <WindChart wind={a.wind} horizons={a.backtest?.horizons ?? []} pal={pal} />}
 
       <div className="panel">
         <h2>섬별 비교</h2>
-        <Insight
-          purpose="섬마다 바람 기준 초과, 기상 원인 No-Go, 관측 커버리지를 수치로 나란히 비교합니다."
-          meaning="관측 커버리지가 낮은 섬은 가까운 지상 관측소가 없거나 자주 끊겨, 판정이 먼 관측소 값이나 대체값에 기대게 됩니다. 같은 Go라도 신뢰도가 다릅니다."
-          use="관측소를 보강해야 할 섬(센서 추가 후보)과 바람이 자주 강한 섬을 찾는 데 씁니다."
-          now={[
-            windiest && windiest.windExceedPct ? `바람 기준 초과 비율이 가장 높은 섬: ${windiest.name} ${windiest.windExceedPct}%` : '아직 바람 기준을 넘은 섬이 없습니다',
-            lowCov ? `관측 커버리지가 가장 낮은 섬: ${lowCov.name} ${lowCov.coveragePct}%` : null,
-          ].filter(Boolean).join(' · ')}
-        />
         <p className="muted small">바람 기준 초과 = 지상 바람이 주의 이상이었던 시점 비율. 관측 커버리지 = 10km 안의 지상 관측소가 정상 수신된 시점 비율.</p>
         <div className="table-scroll">
         <table className="t">
@@ -160,16 +151,19 @@ export default function Analysis() {
           </tbody>
         </table>
         </div>
+        <Insight
+          purpose="섬마다 바람 기준 초과, 기상 원인 No-Go, 관측 커버리지를 수치로 나란히 비교합니다."
+          meaning="관측 커버리지가 낮은 섬은 가까운 지상 관측소가 없거나 자주 끊겨, 판정이 먼 관측소 값이나 대체값에 기대게 됩니다. 같은 Go라도 신뢰도가 다릅니다."
+          use="관측소를 보강해야 할 섬(센서 추가 후보)과 바람이 자주 강한 섬을 찾는 데 씁니다."
+          now={[
+            windiest && windiest.windExceedPct ? `바람 기준 초과 비율이 가장 높은 섬: ${windiest.name} ${windiest.windExceedPct}%` : '아직 바람 기준을 넘은 섬이 없습니다',
+            lowCov ? `관측 커버리지가 가장 낮은 섬: ${lowCov.name} ${lowCov.coveragePct}%` : null,
+          ].filter(Boolean).join(' · ')}
+        />
       </div>
 
       <div className="panel">
         <h2>권역응급의료센터 병상 추이</h2>
-        <Insight
-          purpose="이송 병원 추천에 쓰는 권역응급의료센터 3곳의 응급실 가용병상이 시간에 따라 어떻게 바뀌는지 봅니다."
-          meaning="병상은 수시로 바뀌므로, 같은 섬이라도 시각에 따라 추천 병원 순위가 달라질 수 있습니다. 0 아래는 정원보다 환자가 많은 과밀 상태입니다."
-          use="추천 순위가 바뀐 이유를 설명하고, 과밀이 잦은 시간대를 파악합니다."
-          now={`표시 기간 중 과밀(0 미만) 기록 ${overCount}건`}
-        />
         <p className="muted small">응급실 일반 가용병상(hvec). 0 아래(빨간 영역)는 정원보다 환자가 많은 과밀 상태입니다.</p>
         <div className="chart">
           <ResponsiveContainer>
@@ -187,18 +181,18 @@ export default function Analysis() {
             </LineChart>
           </ResponsiveContainer>
         </div>
+        <Insight
+          purpose="이송 병원 추천에 쓰는 권역응급의료센터 3곳의 응급실 가용병상이 시간에 따라 어떻게 바뀌는지 봅니다."
+          meaning="병상은 수시로 바뀌므로, 같은 섬이라도 시각에 따라 추천 병원 순위가 달라질 수 있습니다. 0 아래는 정원보다 환자가 많은 과밀 상태입니다."
+          use="추천 순위가 바뀐 이유를 설명하고, 과밀이 잦은 시간대를 파악합니다."
+          now={`표시 기간 중 과밀(0 미만) 기록 ${overCount}건`}
+        />
       </div>
 
       {a.backtest && <Backtest b={a.backtest} pal={pal} />}
 
       <div className="panel">
         <h2>수집 지연 (관측 시각 → 받은 시각)</h2>
-        <Insight
-          purpose="관측된 시각부터 서버가 값을 받기까지 걸리는 시간을 출처별로 봅니다."
-          meaning="출처마다 원래 올라오는 속도가 달라, 같은 기준으로 '오래된 값'을 정하면 늦게 오는 자료가 늘 결측으로 처리됩니다. 그래서 지연·결측 기준을 출처별로 다르게 잡았습니다."
-          use="지연·결측 기준값을 정하고 조정하는 근거로 씁니다."
-          now={slowLag ? `가장 늦게 들어오는 출처: ${SRC[slowLag.source] ?? slowLag.source} (중앙값 ${slowLag.median}분)` : null}
-        />
         <p className="muted small">최근 24시간 기준입니다. 이 값을 보고 "지연·결측" 기준을 정합니다. 해양 관측은 원래 늦게 올라오는 자료이므로 기준을 더 넉넉하게 잡았습니다.</p>
         <table className="t">
           <thead><tr><th>출처</th><th>표본</th><th>중앙값</th><th>90%</th><th>현재 기준 (지연 / 결측)</th></tr></thead>
@@ -208,6 +202,12 @@ export default function Analysis() {
             ))}
           </tbody>
         </table>
+        <Insight
+          purpose="관측된 시각부터 서버가 값을 받기까지 걸리는 시간을 출처별로 봅니다."
+          meaning="출처마다 원래 올라오는 속도가 달라, 같은 기준으로 '오래된 값'을 정하면 늦게 오는 자료가 늘 결측으로 처리됩니다. 그래서 지연·결측 기준을 출처별로 다르게 잡았습니다."
+          use="지연·결측 기준값을 정하고 조정하는 근거로 씁니다."
+          now={slowLag ? `가장 늦게 들어오는 출처: ${SRC[slowLag.source] ?? slowLag.source} (중앙값 ${slowLag.median}분)` : null}
+        />
       </div>
     </div>
   );
@@ -221,16 +221,6 @@ function Backtest({ b, pal }) {
   return (
     <div className="panel">
       <h2>30분 악화 경고 검증</h2>
-      <Insight
-        purpose="쌓인 과거 바람 기록으로 예측 방식과 경고 규칙이 실제로 맞았는지 되짚어 봅니다 (백테스트)."
-        meaning="그럴듯해 보이는 방법도 검증해 보면 틀릴 수 있습니다. 경고 규칙은 악화를 놓치지 않는 쪽을 우선해, 헛경보가 생기는 대신 위험을 미리 알립니다."
-        use="예측값을 화면에 직접 띄우지 않고 판정과 분리된 '전망'으로만 보여 주는 근거, 임무 시간별 경고 폭을 정하는 근거로 씁니다."
-        now={b.maeTrend !== null && b.maePersist !== null
-          ? (b.maeTrend > b.maePersist
-            ? `평균 오차: 지금 값 유지 ${b.maePersist} m/s < 추세 연장 ${b.maeTrend} m/s → "지금 값 + 변동폭" 방식이 더 정확합니다`
-            : `평균 오차: 추세 연장 ${b.maeTrend} m/s ≤ 지금 값 유지 ${b.maePersist} m/s → 현재 데이터에서는 추세 연장이 더 정확해, 방식 재검토가 필요합니다`)
-          : null}
-      />
       <p className="muted small">
         쌓인 지상 바람 기록으로 "그 시점에 경고했다면 실제로 기준을 넘었는가"를 되짚어 보았습니다. 바람 = 풍속·순간최대 중 큰 값, 기준 = 주의 10 m/s · No-Go 15 m/s.
       </p>
@@ -311,6 +301,16 @@ function Backtest({ b, pal }) {
       <p className="muted small" style={{ marginBottom: 0 }}>
         응급 이송에서는 악화를 놓치는 것이 더 위험하다고 보고 "놓치지 않기"를 우선했습니다. 대신 헛경고가 많을 수 있어, 화면에는 판정과 분리된 "전망"으로만 표시합니다. 변동폭은 같은 기간 데이터로 계산하므로 실제보다 좋게 나올 수 있습니다(표본 내 검증). 데이터가 쌓일수록 다시 계산됩니다.
       </p>
+      <Insight
+        purpose="쌓인 과거 바람 기록으로 예측 방식과 경고 규칙이 실제로 맞았는지 되짚어 봅니다 (백테스트)."
+        meaning="그럴듯해 보이는 방법도 검증해 보면 틀릴 수 있습니다. 경고 규칙은 악화를 놓치지 않는 쪽을 우선해, 헛경보가 생기는 대신 위험을 미리 알립니다."
+        use="예측값을 화면에 직접 띄우지 않고 판정과 분리된 '전망'으로만 보여 주는 근거, 임무 시간별 경고 폭을 정하는 근거로 씁니다."
+        now={b.maeTrend !== null && b.maePersist !== null
+          ? (b.maeTrend > b.maePersist
+            ? `평균 오차: 지금 값 유지 ${b.maePersist} m/s < 추세 연장 ${b.maeTrend} m/s → "지금 값 + 변동폭" 방식이 더 정확합니다`
+            : `평균 오차: 추세 연장 ${b.maeTrend} m/s ≤ 지금 값 유지 ${b.maePersist} m/s → 현재 데이터에서는 추세 연장이 더 정확해, 방식 재검토가 필요합니다`)
+          : null}
+      />
     </div>
   );
 }
@@ -343,12 +343,6 @@ function VerdictGrid({ grid, timeline }) {
   return (
     <div className="panel">
       <h2>섬 × 시간 판정 히트맵</h2>
-      <Insight
-        purpose="섬 15곳의 시간별 판정 이력을 한 장에서 비교합니다."
-        meaning="같은 시각에도 섬마다 판정이 다를 수 있습니다. 옅은 칸(운항 시간 제한)은 매일 반복되는 제약이고, 빨간 칸(기상 No-Go)은 그날 날씨 때문에 막힌 시간입니다."
-        use="기상 No-Go가 특정 섬이나 시간대에 몰리는지 보고, 그 섬은 배·소방헬기 같은 대체 이송 수단을 미리 검토하는 근거로 씁니다."
-        now={worst && worst.n ? `기상 원인 No-Go가 가장 많았던 섬: ${worst.name} ${worst.n}시간` : '아직 기상 원인 No-Go가 나온 시점이 없습니다'}
-      />
       <p className="muted small">섬 15곳을 1시간마다 다시 판정한 결과를 한 장에 펼쳤습니다. 가로는 시간, 세로는 섬입니다. 옅은 칸은 날씨와 상관없이 닥터헬기 운항 시간 밖이었던 시점입니다. 칸에 마우스를 올리면 섬·시각·판정이 보입니다.</p>
       <div className="vg-legend">
         {Object.entries(CELL).map(([k, v]) => (
@@ -376,7 +370,13 @@ function VerdictGrid({ grid, timeline }) {
           ))}
         </div>
       </div>
-      <p className="muted small" style={{ marginBottom: 0 }}>같은 결과를 숫자로 보려면 아래 "시간대별 판정 분포"와 "섬별 비교" 표를 보시면 됩니다.</p>
+      <p className="muted small">같은 결과를 숫자로 보려면 아래 "시간대별 판정 분포"와 "섬별 비교" 표를 보시면 됩니다.</p>
+      <Insight
+        purpose="섬 15곳의 시간별 판정 이력을 한 장에서 비교합니다."
+        meaning="같은 시각에도 섬마다 판정이 다를 수 있습니다. 옅은 칸(운항 시간 제한)은 매일 반복되는 제약이고, 빨간 칸(기상 No-Go)은 그날 날씨 때문에 막힌 시간입니다."
+        use="기상 No-Go가 특정 섬이나 시간대에 몰리는지 보고, 그 섬은 배·소방헬기 같은 대체 이송 수단을 미리 검토하는 근거로 씁니다."
+        now={worst && worst.n ? `기상 원인 No-Go가 가장 많았던 섬: ${worst.name} ${worst.n}시간` : '아직 기상 원인 No-Go가 나온 시점이 없습니다'}
+      />
     </div>
   );
 }
@@ -399,11 +399,6 @@ function WindChart({ wind, horizons, pal }) {
   return (
     <div className="panel">
       <h2>바람 시계열과 변동폭</h2>
-      <Insight
-        purpose="판정의 핵심인 지상 바람이 실제로 어떻게 움직였는지, 임무 구간 악화 경고가 언제 작동했는지 확인합니다."
-        meaning="바람이 기준선 근처에서 오르내리는 섬은 지금 Go라도 임무 도중 기준을 넘을 수 있습니다. 기간(임무 시간)이 길수록 띠가 넓어져 경고가 더 자주 나갑니다."
-        use="섬별 바람 특성을 비교하고, 상황판의 임무 구간 전망 경고가 왜 나왔는지 설명할 때 씁니다."
-      />
       <p className="muted small">섬 판정에 쓴 지상 관측소의 실측 바람(풍속·순간최대 중 큰 값)입니다. 위쪽 띠는 "지금 값 + 실측 변동폭(90%)"으로, 띠 끝이 기준선을 넘으면 그 시점에 임무 구간 악화 경고가 나갑니다.</p>
       <div className="wc-filters">
         <label>섬
@@ -435,6 +430,11 @@ function WindChart({ wind, horizons, pal }) {
           </ResponsiveContainer>
         ) : <div className="loading">이 관측소의 기록이 아직 없습니다.</div>}
       </div>
+      <Insight
+        purpose="판정의 핵심인 지상 바람이 실제로 어떻게 움직였는지, 임무 구간 악화 경고가 언제 작동했는지 확인합니다."
+        meaning="바람이 기준선 근처에서 오르내리는 섬은 지금 Go라도 임무 도중 기준을 넘을 수 있습니다. 기간(임무 시간)이 길수록 띠가 넓어져 경고가 더 자주 나갑니다."
+        use="섬별 바람 특성을 비교하고, 상황판의 임무 구간 전망 경고가 왜 나왔는지 설명할 때 씁니다."
+      />
     </div>
   );
 }

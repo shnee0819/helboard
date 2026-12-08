@@ -305,6 +305,7 @@ table.t th { color: var(--muted); font-weight: 600; }
 .insight > div { display: grid; grid-template-columns: 74px 1fr; gap: 8px; }
 .insight dt { font-weight: 700; color: var(--accent); white-space: nowrap; }
 .insight dd { margin: 0; color: var(--ink); text-wrap: pretty; }
+.panel > .insight:last-child { margin: 14px 0 0; }
 .insight .insight-now { margin-top: 2px; padding-top: 6px; border-top: 1px dashed var(--line); }
 .insight .insight-now dt { color: var(--muted); }
 .insight .insight-now dd { font-weight: 600; font-variant-numeric: tabular-nums; }
