@@ -33,6 +33,9 @@ export default function Dashboard() {
   const [selected, setSelected] = useState(null);
   const [layers, setLayers] = useState({ nodes: false, hospitals: false, handover: false });
   const [demo, setDemo] = useState(null); // null = 실제 데이터, {} = 데모 켜짐
+  const [layersOpen, setLayersOpen] = useState(true);
+  // 폰에서는 레이어 상자를 접힌 채 시작 (지도를 가리지 않게)
+  useEffect(() => { if (window.matchMedia('(max-width: 600px)').matches) setLayersOpen(false); }, []);
   useEffect(() => {
     let alive = true;
     const load = () =>
@@ -78,24 +81,35 @@ export default function Dashboard() {
         </div>
       )}
       <div className="statusbar">
-        <span className="chip" title="기상청 지상 AWS·해양 관측·공항 METAR 센서 노드">
-          <span className="dot pulse" style={{ background: 'var(--go)' }} />
-          센서 노드 <b>{health.total}</b>곳 중 <b>{health.ok}</b>곳 정상
-          {health.late > 0 && <> · 지연 <b>{health.late}</b></>}
-          {health.missing > 0 && <> · 결측 <b>{health.missing}</b></>}
-        </span>
-        <span className="chip">마지막 수집 <b>{timeOf(data.snapshot.lastRun)}</b></span>
-        <span className="chip">응급실 <b>{er.length}</b>곳{over > 0 && <> · 과밀 <b style={{ color: 'var(--nogo)' }}>{over}</b></>}</span>
-        {sunToday && <span className="chip">운항 <b>{sunToday.sunrise}</b> ~ <b>{opsEndOf(sunToday.sunset, data.config.parkMin)}</b> (일몰 {sunToday.sunset})</span>}
-        <span className="chip">
-          {['go', 'caution', 'nogo', 'unknown'].map((s) => counts[s] ? <span key={s} className={`badge ${s}`} style={{ marginRight: 4 }}>{LABEL[s]} {counts[s]}</span> : null)}
-        </span>
-        {view.results.some((r) => r.warning) && (
-          <span className="chip" style={{ background: '#fff4e5', color: '#7c2d12' }} title="임무 시간(또는 30분) 동안 실측 변동폭을 더하면 섬·경로 바람이 다음 기준을 넘는 섬">
-            ⚠ 악화·중단 위험 <b>{view.results.filter((r) => r.warning).length}</b>곳
+        {/* ① 데이터 상태 */}
+        <div
+          className="sb-group"
+          title={`지상 AWS·해양 관측·공항 METAR 센서 노드 ${health.total}곳 — 정상 ${health.ok}, 지연 ${health.late}, 결측 ${health.missing} · 응급실 ${er.length}곳 병상 수신${over ? ` (과밀 ${over}곳)` : ''}`}
+        >
+          <span className="dot pulse" style={{ background: health.ok === health.total ? 'var(--go)' : health.ok >= health.total * 0.8 ? 'var(--caution)' : 'var(--nogo)' }} />
+          <span>센서 <b>{health.ok}</b>/{health.total} 정상</span>
+          <span className="sb-title">수집 {timeOf(data.snapshot.lastRun)}</span>
+        </div>
+        {/* ② 판정 요약 */}
+        <div className="sb-group">
+          <span className="counts">
+            {['go', 'caution', 'nogo', 'unknown'].map((s) => counts[s] ? <span key={s} className={`badge ${s}`}>{LABEL[s]} {counts[s]}</span> : null)}
           </span>
-        )}
-        {!demo && <button className="demo-toggle" onClick={() => setDemo({})}>데모 모드</button>}
+          {view.results.some((r) => r.warning) && (
+            <span className="risk-chip" title="임무 시간(또는 30분) 동안 실측 변동폭을 더하면 섬·경로 바람이 다음 기준을 넘는 섬">
+              ⚠ 악화·중단 위험 {view.results.filter((r) => r.warning).length}곳
+            </span>
+          )}
+        </div>
+        {/* ③ 운항 시간·병상 */}
+        <div className="sb-group" title={sunToday ? `일출 ${sunToday.sunrise} · 일몰 ${sunToday.sunset} · 운항 종료 = 일몰 − 주기 ${data.config.parkMin}분` : ''}>
+          {sunToday && <span>운항 <b>{sunToday.sunrise}–{opsEndOf(sunToday.sunset, data.config.parkMin)}</b></span>}
+          {over > 0 && <span className="sb-title" style={{ color: 'var(--nogo)' }}>응급실 과밀 {over}곳</span>}
+        </div>
+        <div className="sb-spacer" />
+        <div className="sb-group right">
+          {!demo && <button className="demo-toggle" onClick={() => setDemo({})}>데모 모드</button>}
+        </div>
       </div>
       {!demo && view.results.length > 0 && view.results.every((r) => r.afterHours) && (
         <div className="night-banner">
@@ -103,23 +117,23 @@ export default function Dashboard() {
             🌙 지금은 <b>닥터헬기 운항 시간(일출 ~ 일몰 전)</b>이 아닙니다. 따라서 모든 섬이 No-Go이며, 이 시간대 응급 이송은 <b>119항공대(소방헬기) 연계 대상</b>입니다.
             <span className="small" style={{ opacity: 0.8 }}> (보건복지부 운용지침 기반 · 기상 관측은 계속 실시간 수집 중)</span>
           </span>
-          <button onClick={() => setDemo({ noon: true })}>낮 12시 기준으로 보기 →</button>
+          <button onClick={() => setDemo({ noon: true })}>낮 12시 기준으로 보기</button>
         </div>
       )}
 
       <div className="board">
         <div className="mapwrap">
           <MapView data={data} view={view} selected={selected} onSelect={setSelected} layers={layers} />
-          <div className="layers">
-            <b>레이어</b>
+          <details className="layers" open={layersOpen} onToggle={(e) => setLayersOpen(e.currentTarget.open)}>
+            <summary>레이어 {layersOpen ? '−' : '+'}</summary>
             <label><input type="checkbox" checked={layers.nodes} onChange={(e) => setLayers({ ...layers, nodes: e.target.checked })} /> 센서 노드 {health.total}곳</label>
             <label><input type="checkbox" checked={layers.hospitals} onChange={(e) => setLayers({ ...layers, hospitals: e.target.checked })} /> 전체 응급의료기관 {data.snapshot.hospitals.length}곳</label>
             <label><input type="checkbox" checked={layers.handover} onChange={(e) => setLayers({ ...layers, handover: e.target.checked })} /> 닥터헬기 인계점 {data.handover.length}곳</label>
-          </div>
+          </details>
           <div className="legend">
             {['go', 'caution', 'nogo', 'unknown'].map((s) => <span key={s}><span className="dot" style={{ background: `var(--${s})` }} />{LABEL[s]}</span>)}
-            <span><b style={{ color: '#13233a' }}>H</b> 헬기 기지</span>
-            <span><b style={{ color: '#d93a3a' }}>+</b> 권역응급의료센터</span>
+            <span><b>H</b> 헬기 기지</span>
+            <span><b style={{ color: 'var(--nogo)' }}>+</b> 권역응급의료센터</span>
           </div>
         </div>
 
@@ -139,7 +153,7 @@ export default function Dashboard() {
                 ))}
               </div>
               <p className="muted small" style={{ marginTop: 12 }}>
-                판정 기준은 교육용 설정값입니다. 시정·운고는 섬 직접 관측이 아닌 공항(인천·김포) 값을 참고합니다. 자세한 기준은 <a href="/about" style={{ textDecoration: 'underline' }}>소개</a>에서 확인할 수 있습니다.
+                판정 기준은 교육용 설정값입니다. 시정·운고는 섬 직접 관측이 아닌 공항(인천·김포) 값을 참고합니다. 자세한 기준은 <a href="/about">소개</a>에서 확인할 수 있습니다.
               </p>
             </div>
           )}

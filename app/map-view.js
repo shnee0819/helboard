@@ -5,7 +5,14 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { LABEL } from '@/lib/judge.mjs';
 
-const COLOR = { go: '#1f9d55', caution: '#e0a100', nogo: '#d93a3a', unknown: '#8a94a3' };
+// 차분한 회색 지도(Esri Canvas, 키 불필요, 지명 없음 → 섬 이름표가 잘 보임). CARTO 는 API 키가 필요해져 교체
+const TILE = {
+  light: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+  dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+};
+// 이웃 섬과 이름표가 겹치는 섬은 왼쪽에 표시
+const LEFT_LABEL = new Set(['soyeonpyeong', 'mungap', 'daeijak', 'seongmo']);
+const COLOR = { go: '#1e9655', caution: '#d99a00', nogo: '#d63838', unknown: '#8793a1' };
 const FRESH = { ok: '#1f9d55', late: '#e0a100', missing: '#8a94a3' };
 const SOURCE_NAME = { aws: '지상 AWS', sea: '해양 관측', metar: '공항 METAR' };
 
@@ -13,22 +20,41 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
   const box = useRef(null);
   const map = useRef(null);
   const groups = useRef({});
+  const fitted = useRef(false);
 
-  // 지도 한 번 만들기
+  // 지도 한 번 만들기 — 테마에 맞는 차분한 지도(CARTO), 테마가 바뀌면 지도 그림도 교체
   useEffect(() => {
     if (map.current) return;
-    const m = L.map(box.current, { zoomControl: true, attributionControl: true }).setView([37.55, 125.75], 8);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 13,
-      attribution: '&copy; OpenStreetMap contributors',
+    const m = L.map(box.current, { zoomControl: true, attributionControl: true, zoomSnap: 0.25 }).setView([37.55, 125.75], 8);
+    const theme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    const tiles = L.tileLayer(TILE[theme()], {
+      maxZoom: 16,
+      attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
     }).addTo(m);
+    const mo = new MutationObserver(() => tiles.setUrl(TILE[theme()]));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     for (const k of ['nodes', 'hospitals', 'handover', 'links', 'fixed', 'islands']) groups.current[k] = L.layerGroup().addTo(m);
     map.current = m;
     // 화면 크기가 바뀌면(창 크기, 모바일 회전 등) 지도 크기 다시 계산
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(box.current);
-    return () => { ro.disconnect(); m.remove(); map.current = null; };
+    return () => { mo.disconnect(); ro.disconnect(); m.remove(); map.current = null; };
   }, []);
+
+  // 처음 한 번: 섬 15곳 + 기지가 화면에 딱 들어오게
+  useEffect(() => {
+    if (fitted.current || !map.current) return;
+    const pts = [...data.islands.map((i) => [i.lat, i.lon]), [data.base.lat, data.base.lon]];
+    const fit = () => {
+      if (!map.current) return;
+      map.current.invalidateSize();
+      map.current.fitBounds(L.latLngBounds(pts), { padding: [36, 36] });
+    };
+    fit();
+    // 지도 상자 크기가 막 정해지는 순간(특히 폰)에 한 번 더 맞춤
+    setTimeout(fit, 300);
+    fitted.current = true;
+  }, [data]);
 
   // 고정 마커: 기지 + 권역센터
   useEffect(() => {
@@ -54,7 +80,13 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
       L.circleMarker([i.lat, i.lon], {
         radius: sel ? 13 : 10, color: sel ? '#2563eb' : '#fff', weight: sel ? 4 : 2, fillColor: COLOR[r.status], fillOpacity: 0.95,
       })
-        .bindTooltip(`${i.name} · ${LABEL[r.status]}${r.warning ? ' ⚠' : ''}`, { permanent: true, direction: 'right', offset: [10, 0], className: 'island-label' })
+        // 이름표는 섬 이름만 (판정은 원 색으로). 붙어 있는 섬은 왼쪽에 달아 겹치지 않게
+        .bindTooltip(`${i.name}${r.warning ? ' ⚠' : ''}`, {
+          permanent: true,
+          direction: LEFT_LABEL.has(i.id) ? 'left' : 'right',
+          offset: [LEFT_LABEL.has(i.id) ? -10 : 10, 0],
+          className: 'island-label',
+        })
         .on('click', () => onSelect(r.id))
         .addTo(g);
     }
