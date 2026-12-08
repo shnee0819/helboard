@@ -94,7 +94,9 @@ function bedsUpdated(h) {
 }
 
 // 임무 구간 전망 결론 문구 (화면과 같은 표현)
-export function missionVerdict(m) {
-  if (m.change === 'worse') return `${LABEL[m.status]} 기준을 넘을 수 있음`;
-  return m.status === 'go' ? '기준 안' : `현재도 ${LABEL[m.status]} 수준`;
+// polite: 화면용 합니다체 문장, 아니면 복사용 짧은 표현 (판단 내용은 같음)
+export function missionVerdict(m, polite = false) {
+  if (m.change === 'worse') return polite ? `${LABEL[m.status]} 기준을 넘을 수 있습니다.` : `${LABEL[m.status]} 기준을 넘을 수 있음`;
+  if (m.status === 'go') return polite ? '기준 안입니다.' : '기준 안';
+  return polite ? `현재도 ${LABEL[m.status]} 수준입니다.` : `현재도 ${LABEL[m.status]} 수준`;
 }

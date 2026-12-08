@@ -85,7 +85,7 @@ export default function IslandPanel({ result, island, demo, checkedAt, handovers
         {m && !sun?.afterHours && (
           <div className={`mission ${m.change === 'worse' ? 'risk' : ''}`}>
             <b>{m.change === 'worse' ? '⚠ 출동 중 중단 위험' : '임무 구간 전망'}</b> — 임무 약 {m.minutes}분 동안 {m.where} 바람 최대 약 {m.reach} m/s,{' '}
-            {missionVerdict(m)}입니다.
+            {missionVerdict(m, true)}
             <div className="small" style={{ opacity: 0.85 }}>지금 {m.base} m/s + 실측 {m.bandHorizon}분 변동폭 ±{m.band}{m.estimated ? '(추정)' : ''} m/s</div>
           </div>
         )}
