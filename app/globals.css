@@ -231,6 +231,45 @@ table.t th { color: var(--muted); font-weight: 600; }
 .prose a, .side a { color: var(--link); }
 .loading { padding: 40px; text-align: center; color: var(--muted); }
 
+/* ── 실시간 갱신 표시 ── */
+.fresh-chip { color: var(--go); font-weight: 700; font-size: 12px; animation: fresh-in 6s ease-out forwards; }
+@keyframes fresh-in { 0% { opacity: 0; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+.factor.flash { animation: row-flash 2.4s ease-out; border-radius: 6px; }
+@keyframes row-flash { 0% { background: color-mix(in srgb, var(--go) 22%, transparent); } 100% { background: transparent; } }
+/* 지도: 새 관측이 들어온 섬에 퍼지는 고리 (한 번) */
+.pulse-ring { position: relative; width: 0; height: 0; }
+.pulse-ring::after {
+  content: ''; position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%;
+  border: 2px solid var(--go); animation: ring-out 1.8s ease-out 2; pointer-events: none;
+}
+@keyframes ring-out { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.6); opacity: 0; } }
+
+/* ── 소개 첫 화면: 지금 상태 ── */
+.hero { margin-bottom: 18px; }
+.hero h1 { margin-bottom: 2px; }
+.hero-q { font-size: 20px; font-weight: 600; margin: 0 0 16px; max-width: none; }
+.readouts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+.readout { padding: 14px 16px; border-right: 1px solid var(--line); }
+.readout:last-child { border-right: 0; }
+.r-k { font-size: 12px; color: var(--muted); }
+.r-v { font-size: 30px; font-weight: 800; line-height: 1.2; margin: 4px 0 2px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.r-unit { font-size: 16px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+.r-badges { display: flex; flex-wrap: wrap; gap: 4px; font-size: 15px; min-height: 36px; align-items: center; }
+.r-s { font-size: 12px; color: var(--muted); }
+.hero-foot { font-size: 13px; color: var(--muted); margin: 10px 0 0; max-width: none; }
+.prose .hero-cta { margin-left: 8px; color: #fff; background: var(--accent); padding: 4px 12px; border-radius: 8px; font-weight: 700; }
+@media (max-width: 760px) {
+  .readouts { grid-template-columns: 1fr 1fr; }
+  .readout:nth-child(2n) { border-right: 0; }
+  .readout:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
+  .r-v { font-size: 24px; }
+}
+
+/* ── 항공 차트 격자 ── */
+.graticule { stroke: var(--muted); stroke-opacity: 0.28; stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
+.grat-label { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0.85; text-shadow: 0 0 3px var(--map-label-halo); }
+.leaflet-control-scale-line { background: var(--panel); color: var(--ink); border-color: var(--ink); font-size: 11px; }
+
 /* 레이어 상자: 접기 가능 (폰에서는 접힌 채 시작) */
 .layers > summary { list-style: none; cursor: pointer; font-size: 12px; color: var(--muted); font-weight: 600; }
 .layers > summary::-webkit-details-marker { display: none; }

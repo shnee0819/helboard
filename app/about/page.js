@@ -1,13 +1,75 @@
-import { CONFIG } from '@/lib/judge.mjs';
+import Link from 'next/link';
+import { CONFIG, LABEL, judgeAll, nodeHealth } from '@/lib/judge.mjs';
+import { buildSnapshot, islands } from '@/lib/snapshot.mjs';
+import { cached } from '@/lib/cache.mjs';
 
 export const metadata = { title: 'HELBOARD · 소개' };
+export const dynamic = 'force-dynamic';
+
+// 소개 첫 화면용 "지금 상태" (30초 캐시). DB 를 못 읽으면 null → 숫자 없이 소개만 보여 준다
+function liveNow() {
+  try {
+    return cached('about-live', 30_000, () => {
+      const s = buildSnapshot();
+      const results = judgeAll(islands, s);
+      const h = nodeHealth(s);
+      const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+      const sun = s.sun.find((x) => x.locdate === today) ?? null;
+      const beds = s.hospitals.filter((x) => x.beds);
+      const counts = results.reduce((c, r) => ({ ...c, [r.status]: (c[r.status] ?? 0) + 1 }), {});
+      const opsEnd = sun ? (() => { const [hh, mm] = sun.sunset.split(':').map(Number); const t = hh * 60 + mm - CONFIG.parkMin; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; })() : null;
+      return {
+        ok: h.ok, total: h.total, counts, warn: results.filter((r) => r.warning).length,
+        sun: sun ? { start: sun.sunrise, end: opsEnd } : null,
+        beds: beds.length, over: beds.filter((x) => x.beds.er < 0).length,
+        lastRun: s.lastRun,
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
+const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' }) : '-');
 
 export default function About() {
   const c = CONFIG;
+  const live = liveNow();
   return (
     <div className="page prose">
-      <h1>HELBOARD 소개</h1>
-      <p className="muted">"이 섬에서 환자가 생기면, 지금 헬기가 올 수 있을까?"</p>
+      <section className="hero">
+        <h1>HELBOARD 소개</h1>
+        <p className="hero-q">"이 섬에서 환자가 생기면, 지금 헬기가 올 수 있을까?"</p>
+        {live && (
+          <>
+            <div className="readouts">
+              <div className="readout">
+                <div className="r-k">센서 노드 수신</div>
+                <div className="r-v">{live.ok}<span className="r-unit">/{live.total}</span></div>
+                <div className="r-s">지상 AWS·해양 관측·공항 METAR</div>
+              </div>
+              <div className="readout">
+                <div className="r-k">섬 15곳 판정</div>
+                <div className="r-v r-badges">
+                  {['go', 'caution', 'nogo', 'unknown'].map((s) => live.counts[s] ? <span key={s} className={`badge ${s}`}>{LABEL[s]} {live.counts[s]}</span> : null)}
+                </div>
+                <div className="r-s">{live.warn ? `악화·중단 위험 ${live.warn}곳` : '악화·중단 위험 없음'}</div>
+              </div>
+              <div className="readout">
+                <div className="r-k">오늘 닥터헬기 운항 시간</div>
+                <div className="r-v">{live.sun ? `${live.sun.start}–${live.sun.end}` : '-'}</div>
+                <div className="r-s">일출 ~ 일몰 − 주기 시간</div>
+              </div>
+              <div className="readout">
+                <div className="r-k">응급실 병상 수신</div>
+                <div className="r-v">{live.beds}<span className="r-unit">곳</span></div>
+                <div className="r-s">{live.over ? `과밀 ${live.over}곳` : '과밀 없음'}</div>
+              </div>
+            </div>
+            <p className="hero-foot">마지막 수집 {hhmm(live.lastRun)} · 10분마다 자동 수집 중입니다. <Link href="/" className="hero-cta">상황판 열기</Link></p>
+          </>
+        )}
+      </section>
 
       <div className="panel">
         <h2>만든 이유</h2>

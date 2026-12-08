@@ -8,7 +8,7 @@ const LABEL_KO = { go: 'Go', caution: '주의', nogo: 'No-Go', unknown: '판단 
 // 데모 "낮 12시로 이동"이면 관측 시각이 미래가 되어 나이가 음수 → 따로 표시
 const ageText = (age) => (age === null || age === undefined ? '' : age < 0 ? ' · 실제 최신 관측값 (데모 시간 이동 중)' : ` · ${age}분 전 관측`);
 
-export default function IslandPanel({ result, demo, onClose }) {
+export default function IslandPanel({ result, demo, onClose, freshNodes, freshAt }) {
   const [detail, setDetail] = useState(null);
   useEffect(() => {
     setDetail(null);
@@ -76,7 +76,10 @@ export default function IslandPanel({ result, demo, onClose }) {
         </summary>
         <div className="fold-body">
           {result.factors.map((f) => (
-            <div className="factor" key={f.key}>
+            <div
+              className={`factor${f.station && freshNodes?.has(f.station.id) ? ' flash' : ''}`}
+              key={`${f.key}-${f.station && freshNodes?.has(f.station.id) ? freshAt : 0}`}
+            >
               <span className="fdot" style={{ background: `var(--${f.status ?? 'unknown'})` }} />
               <div>
                 <div className="name">

@@ -1,7 +1,7 @@
 'use client';
 // 상황판: 지도 + IoT 상태 막대 + 섬 목록/상세 + 데모 모드
 // 데모 모드는 브라우저 안에서만 값을 바꿔 판정을 다시 계산한다 (DB 에 저장하지 않음)
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { judgeAll, nodeHealth, LABEL } from '@/lib/judge.mjs';
 import IslandPanel from './island-panel';
@@ -25,7 +25,31 @@ const opsEndOf = (sunset, park = 10) => {
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 };
 
-const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }) : '-');
+// 이전 응답과 비교해 관측 시각이 바뀐 센서, 그 센서를 판정에 쓰는 섬(또는 판정이 바뀐 섬)을 찾는다
+function diffFresh(prev, next) {
+  if (!prev) return null;
+  const before = new Map(prev.snapshot.nodes.map((n) => [n.id, n.obs?.tm]));
+  const nodes = new Set(next.snapshot.nodes.filter((n) => n.obs?.tm && n.obs.tm !== before.get(n.id)).map((n) => n.id));
+  const prevStatus = new Map(prev.results.map((r) => [r.id, r.status]));
+  const islands = new Set(
+    next.results
+      .filter((r) => r.status !== prevStatus.get(r.id) || r.factors.some((f) => f.station && nodes.has(f.station.id)))
+      .map((r) => r.id)
+  );
+  if (!nodes.size && !islands.size && prev.snapshot.lastRun === next.snapshot.lastRun) return null;
+  return { at: Date.now(), nodes, islands };
+}
+
+// 경과 시간: "방금", "N분 전", "N시간 전"
+function agoText(iso, now) {
+  if (!iso) return '';
+  const s = Math.max(0, Math.round((now - new Date(iso)) / 1000));
+  if (s < 60) return '방금';
+  if (s < 3600) return `${Math.floor(s / 60)}분 전`;
+  return `${Math.floor(s / 3600)}시간 전`;
+}
+
+const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' }) : '-');
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -34,14 +58,31 @@ export default function Dashboard() {
   const [layers, setLayers] = useState({ nodes: false, hospitals: false, handover: false });
   const [demo, setDemo] = useState(null); // null = 실제 데이터, {} = 데모 켜짐
   const [layersOpen, setLayersOpen] = useState(true);
+  // 실시간 갱신 표시: 새로 들어온 관측(관측 시각이 바뀐 센서)과 그 센서를 쓰는 섬
+  const [fresh, setFresh] = useState(null); // { at, nodes:Set, islands:Set }
+  const [tick, setTick] = useState(() => Date.now());
+  const prevRef = useRef(null);
   // 폰에서는 레이어 상자를 접힌 채 시작 (지도를 가리지 않게)
   useEffect(() => { if (window.matchMedia('(max-width: 600px)').matches) setLayersOpen(false); }, []);
+  // "N분 전" 표시를 위해 1초마다 갱신
+  useEffect(() => { const t = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => {
     let alive = true;
     const load = () =>
       fetch('/api/dashboard', { cache: 'no-store' })
         .then((r) => r.json())
-        .then((d) => { if (!alive) return; if (d.error) setError(d.error); else { setData(d); setError(null); } })
+        .then((d) => {
+          if (!alive) return;
+          if (d.error) { setError(d.error); return; }
+          const changed = diffFresh(prevRef.current, d);
+          if (changed) {
+            setFresh(changed);
+            setTimeout(() => alive && setFresh((f) => (f === changed ? null : f)), 6000);
+          }
+          prevRef.current = d;
+          setData(d);
+          setError(null);
+        })
         .catch((e) => alive && setError(e.message));
     load();
     const t = setInterval(load, 60_000);
@@ -88,7 +129,12 @@ export default function Dashboard() {
         >
           <span className="dot pulse" style={{ background: health.ok === health.total ? 'var(--go)' : health.ok >= health.total * 0.8 ? 'var(--caution)' : 'var(--nogo)' }} />
           <span>센서 <b>{health.ok}</b>/{health.total} 정상</span>
-          <span className="sb-title">수집 {timeOf(data.snapshot.lastRun)}</span>
+          <span className="sb-title">수집 {timeOf(data.snapshot.lastRun)} · {agoText(data.snapshot.lastRun, tick)}</span>
+          {fresh && (
+            <span key={fresh.at} className="fresh-chip" title={`관측값이 새로 들어온 센서 ${fresh.nodes.size}곳`}>
+              방금 갱신{fresh.nodes.size ? ` ${fresh.nodes.size}곳` : ''}
+            </span>
+          )}
         </div>
         {/* ② 판정 요약 */}
         <div className="sb-group">
@@ -123,7 +169,7 @@ export default function Dashboard() {
 
       <div className="board">
         <div className="mapwrap">
-          <MapView data={data} view={view} selected={selected} onSelect={setSelected} layers={layers} />
+          <MapView data={data} view={view} selected={selected} onSelect={setSelected} layers={layers} pulse={fresh} />
           <details className="layers" open={layersOpen} onToggle={(e) => setLayersOpen(e.currentTarget.open)}>
             <summary>레이어 {layersOpen ? '−' : '+'}</summary>
             <label><input type="checkbox" checked={layers.nodes} onChange={(e) => setLayers({ ...layers, nodes: e.target.checked })} /> 센서 노드 {health.total}곳</label>
@@ -139,7 +185,7 @@ export default function Dashboard() {
 
         <aside className="side">
           {result ? (
-            <IslandPanel result={result} demo={!!demo} onClose={() => setSelected(null)} />
+            <IslandPanel result={result} demo={!!demo} onClose={() => setSelected(null)} freshNodes={fresh?.nodes} freshAt={fresh?.at} />
           ) : (
             <div className="section">
               <h2>섬 선택</h2>

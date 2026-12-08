@@ -20,7 +20,7 @@ const COLOR = { go: '#1e9655', caution: '#d99a00', nogo: '#d63838', unknown: '#8
 const FRESH = { ok: '#1f9d55', late: '#e0a100', missing: '#8a94a3' };
 const SOURCE_NAME = { aws: '지상 AWS', sea: '해양 관측', metar: '공항 METAR' };
 
-export default function MapView({ data, view, selected, onSelect, layers }) {
+export default function MapView({ data, view, selected, onSelect, layers, pulse }) {
   const box = useRef(null);
   const map = useRef(null);
   const groups = useRef({});
@@ -38,13 +38,49 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
     }).addTo(m);
     const mo = new MutationObserver(() => tiles.setUrl(TILE[theme()]));
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    for (const k of ['nodes', 'hospitals', 'handover', 'links', 'fixed', 'islands']) groups.current[k] = L.layerGroup().addTo(m);
+    // 항공 차트 격자: 0.5° 간격 위도·경도 눈금선(얇은 점선) + 가장자리 눈금 표시, km 축척
+    const grat = L.layerGroup().addTo(m);
+    const deg = (v, pos, neg) => {
+      const d = Math.floor(Math.abs(v));
+      const mm = Math.round((Math.abs(v) - d) * 60);
+      return `${d}°${mm ? `${String(mm).padStart(2, '0')}′` : ''}${v >= 0 ? pos : neg}`;
+    };
+    // 눈금 표시는 지도를 움직일 때마다 보이는 화면의 왼쪽(위도)·아래쪽(경도) 가장자리에 붙인다
+    const latLabels = [];
+    const lonLabels = [];
+    for (let lat = 36.5; lat <= 38.5; lat += 0.5) {
+      L.polyline([[lat, 123.5], [lat, 127.5]], { className: 'graticule', interactive: false }).addTo(grat);
+      latLabels.push([lat, L.marker([lat, 124], { icon: L.divIcon({ className: 'grat-label', html: deg(lat, 'N', 'S'), iconSize: [48, 12], iconAnchor: [-4, 14] }), interactive: false, keyboard: false }).addTo(grat)]);
+    }
+    for (let lon = 124; lon <= 127; lon += 0.5) {
+      L.polyline([[36.3, lon], [38.7, lon]], { className: 'graticule', interactive: false }).addTo(grat);
+      lonLabels.push([lon, L.marker([36.85, lon], { icon: L.divIcon({ className: 'grat-label', html: deg(lon, 'E', 'W'), iconSize: [52, 12], iconAnchor: [-3, 16] }), interactive: false, keyboard: false }).addTo(grat)]);
+    }
+    let alive = true;
+    const placeLabels = () => {
+      if (!alive) return; // 지도가 정리된 뒤에는 계산하지 않음
+      const b = m.getBounds();
+      for (const [lat, mk] of latLabels) mk.setLatLng([lat, b.getWest()]);
+      for (const [lon, mk] of lonLabels) mk.setLatLng([b.getSouth(), lon]);
+    };
+    m.on('moveend zoomend resize', placeLabels);
+    const placeTimer = setTimeout(placeLabels, 0);
+    L.control.scale({ metric: true, imperial: false, position: 'bottomright', maxWidth: 120 }).addTo(m);
+    for (const k of ['nodes', 'hospitals', 'handover', 'links', 'fixed', 'islands', 'pulse']) groups.current[k] = L.layerGroup().addTo(m);
     map.current = m;
     m.on('zoomend', () => setZoom(m.getZoom()));
     // 화면 크기가 바뀌면(창 크기, 모바일 회전 등) 지도 크기 다시 계산
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(box.current);
-    return () => { mo.disconnect(); ro.disconnect(); m.remove(); map.current = null; };
+    return () => {
+      alive = false;
+      clearTimeout(placeTimer);
+      m.off('moveend zoomend resize', placeLabels);
+      mo.disconnect();
+      ro.disconnect();
+      m.remove();
+      map.current = null;
+    };
   }, []);
 
   // 처음 한 번: 섬 15곳 + 기지가 화면에 딱 들어오게
@@ -105,6 +141,21 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
         .addTo(g);
     }
   }, [data, view, selected, onSelect, zoom]);
+
+  // 실시간 갱신: 새 관측이 들어온 섬에 퍼지는 고리를 잠깐 표시
+  useEffect(() => {
+    const g = groups.current.pulse;
+    if (!g) return;
+    g.clearLayers();
+    if (!pulse?.islands?.size) return;
+    for (const id of pulse.islands) {
+      const i = data.islands.find((x) => x.id === id);
+      if (!i) continue;
+      L.marker([i.lat, i.lon], { icon: L.divIcon({ className: 'pulse-ring', html: '', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(g);
+    }
+    const t = setTimeout(() => g.clearLayers(), 4000);
+    return () => clearTimeout(t);
+  }, [pulse, data]);
 
   // 토글 레이어
   useEffect(() => {
