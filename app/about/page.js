@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CONFIG, LABEL, judgeAll, nodeHealth } from '@/lib/judge.mjs';
 import { buildSnapshot, islands } from '@/lib/snapshot.mjs';
 import { cached } from '@/lib/cache.mjs';
+import { buildAnalysis } from '@/lib/analysis.mjs';
 
 export const metadata = { title: 'HELBOARD · 소개' };
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,30 @@ function liveNow() {
   }
 }
 
+// 데이터 가공·분석 카드용 숫자 — 분석 화면(/api/analysis)과 같은 계산·같은 캐시를 써서 두 화면 숫자가 항상 같다
+function liveAnalysis() {
+  try {
+    const a = cached('analysis', 300_000, () => buildAnalysis(48));
+    const b = a.backtest;
+    if (!b?.n) return null;
+    const pct = (x, n) => (n ? Math.round((100 * x) / n) : 0);
+    return {
+      hours: a.hoursCovered,
+      maeTrend: b.maeTrend,
+      maePersist: b.maePersist,
+      horizons: b.horizons.filter((h) => h.band !== null).map((h) => ({
+        horizon: h.horizon,
+        band: h.band,
+        events: h.tp + h.fn, // 실제로 기준을 넘은 순간
+        caught: h.tp, // 그중 미리 경고한 횟수
+        falsePct: pct(h.fp, h.n), // 헛경보 비율
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
 // 관측소 거리 막대에서 "판단 불가" 구간을 그릴 폭(km 환산, 표시용)
 const DIST_TAIL = 12;
 
@@ -42,6 +67,7 @@ const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('ko-KR', { hour: '
 export default function About() {
   const c = CONFIG;
   const live = liveNow();
+  const an = liveAnalysis();
   return (
     <div className="page prose">
       <section className="hero">
@@ -112,6 +138,47 @@ export default function About() {
               <li><b>일출·일몰·시민박명</b> · <b>닥터헬기 인계점</b></li>
             </ul>
             <p className="muted small">API가 느리거나 끊기면 짧은 대기와 재시도, 지점별 재요청으로 받을 수 있는 만큼 받고, 요청 수와 성공률을 기록합니다.</p>
+
+            <h3 className="proc-title">수집한 데이터를 이렇게 가공·분석합니다{an ? <span className="rule-tag">최근 {an.hours}시간 데이터 기준</span> : null}</h3>
+            <div className="proc-cards">
+              <div className="proc">
+                <span className="proc-step">① 정제 · 신선도</span>
+                <p>값 없음(null)과 0을 구분하고, 칸이 밀린 관측 행과 좌표가 틀린 인계점 3곳은 고쳐 쓰지 않고 제외합니다. 센서마다 관측 시각으로 정상·지연·결측을 나눕니다.</p>
+                {live && <p className="proc-num">지금 센서 <b>{live.ok}/{live.total}</b> 정상</p>}
+              </div>
+              <div className="proc">
+                <span className="proc-step">② 시계열 변동폭</span>
+                <p>지상 AWS 실측 바람으로 "N분 뒤 바람이 얼마나 바뀌는지"를 90% 분위로 계산해 임무 구간 전망에 씁니다.</p>
+                {an && (
+                  <div className="proc-chips">
+                    {an.horizons.map((h) => <span key={h.horizon}>{h.horizon}분 <b>±{h.band}</b></span>)}
+                    <span className="muted">m/s</span>
+                  </div>
+                )}
+              </div>
+              <div className="proc">
+                <span className="proc-step">③ 예측 방식 검증 (백테스트)</span>
+                <p>30분 뒤 바람을 두 방식으로 예측해 실제 값과 비교했습니다. 추세 연장이 더 부정확해 <b>"지금 값 + 변동폭"</b> 방식을 택했습니다.</p>
+                {an && (
+                  <>
+                    <div className="mae">
+                      <div className="mae-row"><span>지금 값 유지 (채택)</span><span className="mae-bar"><i className="good" style={{ width: `${(100 * an.maePersist) / Math.max(an.maePersist, an.maeTrend)}%` }} /></span><b>{an.maePersist}</b></div>
+                      <div className="mae-row"><span>추세 연장</span><span className="mae-bar"><i style={{ width: `${(100 * an.maeTrend) / Math.max(an.maePersist, an.maeTrend)}%` }} /></span><b>{an.maeTrend}</b></div>
+                      <p className="mae-note">평균 오차(m/s), 짧을수록 정확</p>
+                    </div>
+                    <p className="proc-num">
+                      기준 초과를 미리 경고한 비율:{' '}
+                      {an.horizons.map((h, i) => (
+                        <span key={h.horizon}>{i ? ' · ' : ''}{h.horizon}분 <b>{h.events ? `${h.caught}/${h.events}` : '사례 없음'}</b></span>
+                      ))}
+                      <br />
+                      <span className="muted">헛경보 비율 {an.horizons.map((h) => `${h.horizon}분 ${h.falsePct}%`).join(' · ')} — 놓치는 것보다 헛경보가 낫다는 쪽으로 설계했습니다.</span>
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+            <p className="small"><Link href="/analysis">분석 화면에서 그래프로 자세히 보기 →</Link></p>
           </div>
           <figure className="flow" aria-label="데이터 흐름: 공공 API에서 수집기, SQLite DB, Next.js 웹 순서">
             <div className="flow-box">
@@ -123,11 +190,11 @@ export default function About() {
                 <li><b>인천광역시</b> 닥터헬기 인계점</li>
               </ul>
             </div>
-            <div className="flow-arrow">10분마다 수집 · 실패 시 재시도</div>
+            <div className="flow-arrow"><span>10분마다 수집 · 실패 시 재시도</span></div>
             <div className="flow-box"><span className="flow-k">수집기</span><b>Node.js + node-cron</b><span className="flow-s">AWS EC2 (pm2 상시 실행)</span></div>
-            <div className="flow-arrow">관측값·수집 기록 저장</div>
+            <div className="flow-arrow"><span>관측값·수집 기록 저장</span></div>
             <div className="flow-box"><span className="flow-k">데이터베이스</span><b>SQLite</b><span className="flow-s">관측값 · 수집 기록 · 병상 · 일출몰</span></div>
-            <div className="flow-arrow">판정·병원 순위 계산</div>
+            <div className="flow-arrow"><span>판정·병원 순위 계산</span></div>
             <div className="flow-box accent"><span className="flow-k">웹 서비스</span><b>Next.js</b><span className="flow-s">상황판 · 분석 · 소개</span></div>
           </figure>
         </div>
