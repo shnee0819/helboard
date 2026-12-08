@@ -24,7 +24,10 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
     }).addTo(m);
     for (const k of ['nodes', 'hospitals', 'handover', 'links', 'fixed', 'islands']) groups.current[k] = L.layerGroup().addTo(m);
     map.current = m;
-    return () => { m.remove(); map.current = null; };
+    // 화면 크기가 바뀌면(창 크기, 모바일 회전 등) 지도 크기 다시 계산
+    const ro = new ResizeObserver(() => m.invalidateSize());
+    ro.observe(box.current);
+    return () => { ro.disconnect(); m.remove(); map.current = null; };
   }, []);
 
   // 고정 마커: 기지 + 권역센터
@@ -119,7 +122,11 @@ export default function MapView({ data, view, selected, onSelect, layers }) {
       }).bindTooltip(`경로 ${st.alongKm}km 지점 · ${st.name} (${st.source === 'aws' ? '지상' : '해상'}) ${st.wind} m/s`, worst ? { permanent: true, direction: 'top', offset: [0, -8] } : undefined);
       m.addTo(g);
     }
-    map.current?.panTo([i.lat, i.lon], { animate: true });
+    // 지도 상자 크기가 바뀐 뒤 이동하면 중심이 어긋나므로 먼저 크기를 다시 계산하고, 섬으로 확대 이동
+    if (map.current) {
+      map.current.invalidateSize();
+      map.current.flyTo([i.lat, i.lon], Math.max(map.current.getZoom(), 9), { duration: 0.8 });
+    }
   }, [data, view, selected]);
 
   return <div ref={box} className="map" />;

@@ -15,7 +15,7 @@ export default function Analysis() {
   useEffect(() => {
     fetch('/api/analysis', { cache: 'no-store' }).then((r) => r.json()).then((d) => (d.error ? setErr(d.error) : setA(d))).catch((e) => setErr(e.message));
   }, []);
-  if (err) return <div className="loading">분석 데이터를 불러오지 못했어요: {err}</div>;
+  if (err) return <div className="loading">분석 데이터를 불러오지 못했습니다: {err}</div>;
   if (!a) return <div className="loading">쌓인 데이터를 분석하는 중…</div>;
 
   const totalReq = a.stats.reduce((s, x) => s + (x.requests ?? 0), 0);
@@ -32,7 +32,7 @@ export default function Analysis() {
     <div className="page">
       <h1>분석</h1>
       <p className="muted">
-        24시간 돌아가는 수집기가 10분마다 쌓은 실측 데이터로 계산했어요. 첫 관측 {fmt(a.firstObs)} 이후 {a.hoursCovered}개 시점(1시간 간격). 데이터가 쌓일수록 그래프가 길어집니다.
+        24시간 돌아가는 수집기가 10분마다 쌓은 실측 데이터로 계산했습니다. 첫 관측 {fmt(a.firstObs)} 이후 {a.hoursCovered}개 시점(1시간 간격)이며, 데이터가 쌓일수록 그래프가 길어집니다.
       </p>
 
       <div className="cards">
@@ -49,7 +49,7 @@ export default function Analysis() {
 
       <div className="panel">
         <h2>시간대별 판정 분포</h2>
-        <p className="muted small">섬 15곳을 1시간마다 다시 판정한 결과. 아래 그래프는 제한 원인을 기상과 일몰로 나눠 보여 줘요. 일몰 제한은 우리가 정한 교육용 규칙(귀환 예정 시각 vs 일몰·시민박명)에서 나온 값이에요.</p>
+        <p className="muted small">섬 15곳을 1시간마다 다시 판정한 결과입니다. 아래 그래프는 제한 원인을 기상과 운항 시간(일몰)으로 나눠 보여 줍니다. 운항 시간 제한은 정해진 규칙(귀환 예정 시각 vs 운항 종료 시각)에서 나오는 값입니다.</p>
         <div className="chart">
           <ResponsiveContainer>
             <BarChart data={a.timeline} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
@@ -102,7 +102,7 @@ export default function Analysis() {
 
       <div className="panel">
         <h2>권역응급의료센터 병상 추이</h2>
-        <p className="muted small">응급실 일반 가용병상(hvec). 0 아래(빨간 영역)는 정원보다 환자가 많은 과밀 상태예요.</p>
+        <p className="muted small">응급실 일반 가용병상(hvec). 0 아래(빨간 영역)는 정원보다 환자가 많은 과밀 상태입니다.</p>
         <div className="chart">
           <ResponsiveContainer>
             <LineChart data={beds} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
@@ -125,7 +125,7 @@ export default function Analysis() {
 
       <div className="panel">
         <h2>수집 지연 (관측 시각 → 받은 시각)</h2>
-        <p className="muted small">최근 24시간. 이 값을 보고 "지연·결측" 기준을 정해요. 해양 관측은 원래 늦게 올라오는 자료라 기준을 더 넉넉하게 잡았어요.</p>
+        <p className="muted small">최근 24시간 기준입니다. 이 값을 보고 "지연·결측" 기준을 정합니다. 해양 관측은 원래 늦게 올라오는 자료이므로 기준을 더 넉넉하게 잡았습니다.</p>
         <table className="t">
           <thead><tr><th>출처</th><th>표본</th><th>중앙값</th><th>90%</th><th>현재 기준 (지연 / 결측)</th></tr></thead>
           <tbody>
@@ -148,7 +148,7 @@ function Backtest({ b }) {
     <div className="panel">
       <h2>30분 악화 경고 검증</h2>
       <p className="muted small">
-        쌓인 지상 바람 기록으로 "그 시점에 경고했다면 30분 뒤 실제로 기준을 넘었나"를 되짚어 봤어요. 바람 = 풍속·순간최대 중 큰 값, 기준 = 주의 10 m/s · No-Go 15 m/s.
+        쌓인 지상 바람 기록으로 "그 시점에 경고했다면 실제로 기준을 넘었는가"를 되짚어 보았습니다. 바람 = 풍속·순간최대 중 큰 값, 기준 = 주의 10 m/s · No-Go 15 m/s.
       </p>
       <h3 style={{ fontSize: 14, margin: '10px 0 4px' }}>① 30분 뒤 바람 맞히기 — 평균 오차 (작을수록 정확)</h3>
       <table className="t">
@@ -160,8 +160,8 @@ function Backtest({ b }) {
       </table>
       <p className="muted small">
         {b.maeTrend !== null && b.maePersist !== null && b.maeTrend > b.maePersist
-          ? '→ 직선 추세 연장이 기준선보다 부정확했어요. 바람은 오르내림이 커서 30분 안에 되돌아오는 경우가 많기 때문이에요. 그래서 예측값을 화면에 쓰지 않아요.'
-          : '→ 데이터가 더 쌓이면 결과가 달라질 수 있어 계속 검증해요.'}
+          ? '→ 직선 추세 연장이 기준선보다 부정확했습니다. 바람은 오르내림이 커서 30분 안에 되돌아오는 경우가 많기 때문입니다. 따라서 예측값은 화면에 표시하지 않습니다.'
+          : '→ 데이터가 더 쌓이면 결과가 달라질 수 있어 계속 검증합니다.'}
       </p>
       <h3 style={{ fontSize: 14, margin: '10px 0 4px' }}>② 채택한 경고 규칙: 지금 바람 + 실측 30분 변동폭({b.band} m/s, 90%)이 다음 기준을 넘으면 경고</h3>
       <div className="cards" style={{ margin: '6px 0' }}>
@@ -173,7 +173,7 @@ function Backtest({ b }) {
       {b.horizons?.length > 0 && (
         <>
           <h3 style={{ fontSize: 14, margin: '10px 0 4px' }}>③ 임무 시간 길이별 (출동 중 중단 위험 경고)</h3>
-          <p className="muted small" style={{ margin: '0 0 6px' }}>섬마다 임무 시간(비행+현장)이 32~114분으로 달라서, 그 시간 동안의 실측 변동폭으로 경고해요. 시간이 길수록 바람이 더 크게 변할 수 있어요.</p>
+          <p className="muted small" style={{ margin: '0 0 6px' }}>섬마다 임무 시간(비행+현장)이 32~114분으로 다르므로, 그 시간 동안의 실측 변동폭으로 경고합니다. 시간이 길수록 바람이 더 크게 변할 수 있습니다.</p>
           <table className="t">
             <thead><tr><th>임무 시간</th><th>실측 변동폭 (90%)</th><th>실제로 기준 넘음</th><th>미리 경고 (놓치지 않은 비율)</th><th>헛경고</th><th>표본</th></tr></thead>
             <tbody>
@@ -192,7 +192,7 @@ function Backtest({ b }) {
         </>
       )}
       <p className="muted small" style={{ marginBottom: 0 }}>
-        응급 이송에서는 악화를 놓치는 것이 더 위험하다고 보고 "놓치지 않기"를 우선했어요. 대신 헛경고가 많을 수 있어, 화면에는 판정과 따로 "30분 전망"으로만 보여 줘요. 변동폭은 같은 기간 데이터로 계산해 실제보다 좋게 나올 수 있어요(표본 내 검증). 데이터가 쌓일수록 다시 계산돼요.
+        응급 이송에서는 악화를 놓치는 것이 더 위험하다고 보고 "놓치지 않기"를 우선했습니다. 대신 헛경고가 많을 수 있어, 화면에는 판정과 분리된 "전망"으로만 표시합니다. 변동폭은 같은 기간 데이터로 계산하므로 실제보다 좋게 나올 수 있습니다(표본 내 검증). 데이터가 쌓일수록 다시 계산됩니다.
       </p>
     </div>
   );

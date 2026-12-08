@@ -31,7 +31,7 @@ export default function IslandPanel({ result, demo, onClose }) {
         {result.reasons.length > 0 && (
           <ul className="reasons">{result.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
         )}
-        {result.status === 'go' && <p className="muted" style={{ margin: 0 }}>설정된 교육용 기준을 모두 충족해요.</p>}
+        {result.status === 'go' && <p className="muted" style={{ margin: 0 }}>설정된 교육용 기준을 모두 충족합니다.</p>}
         {result.warning && (
           <div className="warnbox">⚠ <b>{result.warning.kind === 'mission' ? '임무 구간 전망' : '30분 전망'}:</b> {result.warning.text}</div>
         )}
@@ -122,7 +122,7 @@ export default function IslandPanel({ result, demo, onClose }) {
             <div className="calc">등급 +{h.breakdown.tier} · 병상 {h.breakdown.beds >= 0 ? '+' : ''}{h.breakdown.beds} · 거리 {h.breakdown.dist}</div>
           </div>
         ))}
-        <p className="muted small" style={{ marginBottom: 0 }}>점수 = 등급 + 병상 − 0.5×거리(km). 교육용 설정값이며 실제 이송 결정 기준이 아니에요.</p>
+        <p className="muted small" style={{ marginBottom: 0 }}>점수 = 등급 + 병상 − 0.5×거리(km). 교육용 설정값이며 실제 이송 결정 기준이 아닙니다.</p>
       </div>
     </>
   );

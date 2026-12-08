@@ -54,7 +54,7 @@ export default function Dashboard() {
     return { snapshot: s, results: judgeAll(data.islands, s), health: nodeHealth(data.snapshot) };
   }, [data, demo]);
 
-  if (error && !data) return <div className="loading">데이터를 불러오지 못했어요: {error}</div>;
+  if (error && !data) return <div className="loading">데이터를 불러오지 못했습니다: {error}</div>;
   if (!data || !view) return <div className="loading">실시간 데이터를 불러오는 중…</div>;
 
   const { health } = view;
@@ -100,7 +100,7 @@ export default function Dashboard() {
       {!demo && view.results.length > 0 && view.results.every((r) => r.afterHours) && (
         <div className="night-banner">
           <span>
-            🌙 지금은 <b>닥터헬기 운항 시간(일출 ~ 일몰 전)</b>이 아니에요. 그래서 모든 섬이 No-Go이고, 이 시간대 응급 이송은 <b>119항공대(소방헬기) 연계 대상</b>이에요.
+            🌙 지금은 <b>닥터헬기 운항 시간(일출 ~ 일몰 전)</b>이 아닙니다. 따라서 모든 섬이 No-Go이며, 이 시간대 응급 이송은 <b>119항공대(소방헬기) 연계 대상</b>입니다.
             <span className="small" style={{ opacity: 0.8 }}> (보건복지부 운용지침 기반 · 기상 관측은 계속 실시간 수집 중)</span>
           </span>
           <button onClick={() => setDemo({ noon: true })}>낮 12시 기준으로 보기 →</button>
@@ -128,8 +128,8 @@ export default function Dashboard() {
             <IslandPanel result={result} demo={!!demo} onClose={() => setSelected(null)} />
           ) : (
             <div className="section">
-              <h2>섬을 선택하세요</h2>
-              <p className="muted">지도에서 섬을 누르거나 아래 목록에서 고르면 판정 근거와 이송 병원 추천이 나와요.</p>
+              <h2>섬 선택</h2>
+              <p className="muted">지도에서 섬을 누르거나 아래 목록에서 고르면 판정 근거와 이송 병원 추천이 표시됩니다.</p>
               <div className="island-list">
                 {view.results.map((r) => (
                   <button key={r.id} className="island-btn" onClick={() => setSelected(r.id)}>
@@ -139,7 +139,7 @@ export default function Dashboard() {
                 ))}
               </div>
               <p className="muted small" style={{ marginTop: 12 }}>
-                판정 기준은 교육용 설정값입니다. 시정·운고는 섬 직접 관측이 아닌 공항(인천·김포) 값을 참고합니다. 자세한 기준은 <a href="/about" style={{ textDecoration: 'underline' }}>소개</a>에서 볼 수 있어요.
+                판정 기준은 교육용 설정값입니다. 시정·운고는 섬 직접 관측이 아닌 공항(인천·김포) 값을 참고합니다. 자세한 기준은 <a href="/about" style={{ textDecoration: 'underline' }}>소개</a>에서 확인할 수 있습니다.
               </p>
             </div>
           )}
