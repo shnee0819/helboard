@@ -31,7 +31,8 @@ export default function MapView({ data, view, selected, onSelect, layers, pulse,
   // 지도 한 번 만들기 — 테마에 맞는 차분한 지도(CARTO), 테마가 바뀌면 지도 그림도 교체
   useEffect(() => {
     if (map.current) return;
-    const m = L.map(box.current, { zoomControl: true, attributionControl: true, zoomSnap: 0.25 }).setView([37.55, 125.75], 8);
+    // minZoom 6: 한반도 전체가 보이는 정도까지만 축소 (세계 지도까지 줄어들지 않게)
+    const m = L.map(box.current, { zoomControl: true, attributionControl: true, zoomSnap: 0.25, minZoom: 6 }).setView([37.55, 125.75], 8);
     const theme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
     const tiles = L.tileLayer(TILE[theme()], {
       maxZoom: 16,
@@ -46,23 +47,24 @@ export default function MapView({ data, view, selected, onSelect, layers, pulse,
       const mm = Math.round((Math.abs(v) - d) * 60);
       return `${d}°${mm ? `${String(mm).padStart(2, '0')}′` : ''}${v >= 0 ? pos : neg}`;
     };
-    // 눈금 표시는 지도를 움직일 때마다 보이는 화면의 왼쪽(위도)·아래쪽(경도) 가장자리에 붙인다
-    const latLabels = [];
-    const lonLabels = [];
-    for (let lat = 36.5; lat <= 38.5; lat += 0.5) {
-      L.polyline([[lat, 123.5], [lat, 127.5]], { className: 'graticule', interactive: false }).addTo(grat);
-      latLabels.push([lat, L.marker([lat, 124], { icon: L.divIcon({ className: 'grat-label', html: deg(lat, 'N', 'S'), iconSize: [48, 12], iconAnchor: [-4, 14] }), interactive: false, keyboard: false }).addTo(grat)]);
-    }
-    for (let lon = 124; lon <= 127; lon += 0.5) {
-      L.polyline([[36.3, lon], [38.7, lon]], { className: 'graticule', interactive: false }).addTo(grat);
-      lonLabels.push([lon, L.marker([36.85, lon], { icon: L.divIcon({ className: 'grat-label', html: deg(lon, 'E', 'W'), iconSize: [52, 12], iconAnchor: [-3, 16] }), interactive: false, keyboard: false }).addTo(grat)]);
-    }
+    // 격자는 지도를 움직일 때마다 "지금 보이는 범위(+여유)"에 맞춰 다시 그린다 → 축소해도 화면 끝까지 이어짐
+    // 눈금 표시는 보이는 화면의 왼쪽(위도)·아래쪽(경도) 가장자리에 붙인다
     let alive = true;
     const placeLabels = () => {
       if (!alive) return; // 지도가 정리된 뒤에는 계산하지 않음
+      grat.clearLayers();
       const b = m.getBounds();
-      for (const [lat, mk] of latLabels) mk.setLatLng([lat, b.getWest()]);
-      for (const [lon, mk] of lonLabels) mk.setLatLng([b.getSouth(), lon]);
+      const p = b.pad(0.5); // 끌어서 움직이는 동안에도 끊겨 보이지 않게 여유를 둠
+      const step = m.getZoom() >= 7 ? 0.5 : 1; // 많이 축소하면 간격을 넓혀 촘촘해지지 않게
+      const from = (v) => Math.floor(v / step) * step;
+      for (let lat = from(p.getSouth()); lat <= p.getNorth(); lat += step) {
+        L.polyline([[lat, p.getWest()], [lat, p.getEast()]], { className: 'graticule', interactive: false }).addTo(grat);
+        L.marker([lat, b.getWest()], { icon: L.divIcon({ className: 'grat-label', html: deg(lat, 'N', 'S'), iconSize: [48, 12], iconAnchor: [-4, 14] }), interactive: false, keyboard: false }).addTo(grat);
+      }
+      for (let lon = from(p.getWest()); lon <= p.getEast(); lon += step) {
+        L.polyline([[p.getSouth(), lon], [p.getNorth(), lon]], { className: 'graticule', interactive: false }).addTo(grat);
+        L.marker([b.getSouth(), lon], { icon: L.divIcon({ className: 'grat-label', html: deg(lon, 'E', 'W'), iconSize: [52, 12], iconAnchor: [-3, 16] }), interactive: false, keyboard: false }).addTo(grat);
+      }
     };
     m.on('moveend zoomend resize', placeLabels);
     const placeTimer = setTimeout(placeLabels, 0);

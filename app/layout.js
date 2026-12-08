@@ -2,6 +2,7 @@ import 'leaflet/dist/leaflet.css';
 import './globals.css';
 import Link from 'next/link';
 import ThemeToggle from './theme-toggle';
+import TopNav from './top-nav';
 
 export const metadata = {
   title: 'HELBOARD · 인천 도서지역 응급헬기 상황판',
@@ -30,11 +31,7 @@ export default function RootLayout({ children }) {
             </span>
           </Link>
           <div className="topbar-right">
-            <nav>
-              <Link href="/">상황판</Link>
-              <Link href="/analysis">분석</Link>
-              <Link href="/about">소개</Link>
-            </nav>
+            <TopNav />
             <ThemeToggle />
           </div>
         </header>
