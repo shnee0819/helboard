@@ -300,6 +300,18 @@ table.t th { color: var(--muted); font-weight: 600; }
 .c-sun { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); }
 .vg-cell:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
 
+/* ── 분석: 그래프 설명 상자 (목적 · 시사점 · 활용 · 지금 데이터) ── */
+.insight { margin: 8px 0 12px; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; display: grid; gap: 4px; font-size: 13px; line-height: 1.6; word-break: keep-all; overflow-wrap: break-word; }
+.insight > div { display: grid; grid-template-columns: 74px 1fr; gap: 8px; }
+.insight dt { font-weight: 700; color: var(--accent); white-space: nowrap; }
+.insight dd { margin: 0; color: var(--ink); text-wrap: pretty; }
+.insight .insight-now { margin-top: 2px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.insight .insight-now dt { color: var(--muted); }
+.insight .insight-now dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .insight > div { grid-template-columns: 1fr; gap: 0; }
+}
+
 /* 넓은 표는 페이지 전체가 아니라 표 상자 안에서만 옆으로 밀리게 (모바일) */
 .table-scroll { overflow-x: auto; }
 .table-scroll table.t { min-width: 560px; }
