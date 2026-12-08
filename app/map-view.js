@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { LABEL } from '@/lib/judge.mjs';
+import { LINE } from './map-lines.mjs';
 
 // 차분한 회색 지도(Esri Canvas, 키 불필요, 지명 없음 → 섬 이름표가 잘 보임). CARTO 는 API 키가 필요해져 교체
 const TILE = {
@@ -204,11 +205,11 @@ export default function MapView({ data, view, selected, onSelect, layers, pulse,
     const wind = r.factors.find((f) => f.key === 'wind');
     const sea = r.factors.find((f) => f.key === 'sea');
     const vis = r.factors.find((f) => f.key === 'vis');
-    if (wind?.station) line(nodeById(wind.station.id), '#1f9d55', `지상 바람: ${wind.station.name} (${wind.station.km}km)`);
-    if (sea?.station) line(nodeById(sea.station.id), '#0e7490', `해상 상태: ${sea.station.name} (${sea.station.km}km)`);
-    if (vis?.station) line(nodeById(vis.station.id), '#64748b', `시정·운고(공항 참고): ${vis.station.name}`);
-    if (r.hospitals[0]) line(r.hospitals[0], '#d93a3a', `병상·거리 기준 참고 병원: ${r.hospitals[0].name}`);
-    L.polyline([[data.base.lat, data.base.lon], [i.lat, i.lon]], { color: '#13233a', weight: 2, opacity: 0.6 }).bindTooltip('기지 → 섬 위치 관계 참고선 (실제 비행 경로 아님)').addTo(g);
+    if (wind?.station) line(nodeById(wind.station.id), LINE.wind.color, `지상 바람: ${wind.station.name} (${wind.station.km}km)`);
+    if (sea?.station) line(nodeById(sea.station.id), LINE.sea.color, `해상 상태: ${sea.station.name} (${sea.station.km}km)`);
+    if (vis?.station) line(nodeById(vis.station.id), LINE.vis.color, `시정·운고(공항 참고): ${vis.station.name}`);
+    if (r.hospitals[0]) line(r.hospitals[0], LINE.hospital.color, `병상·거리 기준 참고 병원: ${r.hospitals[0].name}`);
+    L.polyline([[data.base.lat, data.base.lon], [i.lat, i.lon]], { color: LINE.base.color, weight: 2, opacity: 0.6, className: 'line-base' }).bindTooltip('기지 → 섬 위치 관계 참고선 (실제 비행 경로 아님)').addTo(g);
     // 경로상 기상: 경로 양옆 8km 안 관측소, 가장 바람 센 곳 강조
     const routeF = r.factors.find((f) => f.key === 'route');
     for (const st of routeF?.route ?? []) {

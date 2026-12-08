@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { judgeAll, nodeHealth, LABEL } from '@/lib/judge.mjs';
 import IslandPanel from './island-panel';
+import { LINE } from './map-lines.mjs';
 
 const MapView = dynamic(() => import('./map-view'), { ssr: false, loading: () => <div className="loading">지도를 불러오는 중…</div> });
 
@@ -43,6 +44,37 @@ function diffFresh(prev, next) {
 }
 
 // 경과 시간: "방금", "N분 전", "N시간 전"
+// 선택한 섬의 연결선 범례: 지도에 실제로 그린 선만 견본으로 보여 준다 (마우스를 올리지 않아도 읽히게)
+function LineLegend({ result }) {
+  const has = (key) => !!result.factors.find((f) => f.key === key)?.station;
+  const keys = ['hospital', 'wind', 'sea', 'vis'].filter((k) => (k === 'hospital' ? !!result.hospitals?.[0] : has(k)));
+  const route = result.factors.find((f) => f.key === 'route')?.route?.length > 0;
+  return (
+    <div className="legend-lines">
+      <b>{result.name} 연결선</b>
+      {[...keys, 'base'].map((k) => (
+        <span key={k}>
+          <svg width="26" height="8" aria-hidden="true">
+            <line x1="1" y1="4" x2="25" y2="4" stroke={LINE[k].color} strokeWidth="2.5" strokeDasharray={LINE[k].dash ? '5 4' : undefined} className={k === 'base' ? 'line-base' : undefined} />
+          </svg>
+          <span className="lab-long">{LINE[k].label}</span>
+          <span className="lab-short">{LINE[k].short}</span>
+        </span>
+      ))}
+      {route && (
+        <span>
+          <svg width="26" height="14" aria-hidden="true">
+            <circle cx="6" cy="7" r="3" fill="#fff" stroke="#475569" strokeWidth="1.5" />
+            <circle cx="18" cy="7" r="5" fill="#fed7aa" stroke="#ea580c" strokeWidth="2.5" />
+          </svg>
+          <span className="lab-long">경로 주변 관측소 · 주황 큰 원은 바람이 가장 센 곳</span>
+          <span className="lab-short">경로 관측소(주황=최대 바람)</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
 function agoText(iso, now) {
   if (!iso) return '';
   const s = Math.max(0, Math.round((now - new Date(iso)) / 1000));
@@ -262,6 +294,7 @@ export default function Dashboard() {
             <span><b>H</b> 헬기 기지</span>
             <span><b style={{ color: 'var(--nogo)' }}>+</b> 권역응급의료센터</span>
             <span><b style={{ color: 'var(--link)' }}>◆</b> 공개 인계점 데이터</span>
+            {result && <LineLegend result={result} />}
             {layers.nodes && <span className="legend-nodes">센서 노드: 흰 테두리 지상 AWS · 청록 테두리 해양 관측 · 남색 테두리(큰 원) 공항 METAR — 채움 색 초록 정상 · 노랑 지연 · 회색 결측</span>}
           </div>
         </div>

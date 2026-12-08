@@ -268,6 +268,17 @@ table.t th { color: var(--muted); font-weight: 600; }
 .mk-handover { background: var(--link); transform: rotate(45deg); border: 2px solid var(--panel); box-shadow: var(--shadow); }
 .mk-handover.on { background: var(--accent); }
 .legend-nodes { flex-basis: 100%; color: var(--muted); }
+/* 선택한 섬 연결선 범례 */
+.legend-lines { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding-top: 6px; border-top: 1px solid var(--line); }
+.legend-lines b { flex-basis: 100%; font-size: 11px; color: var(--muted); font-weight: 600; }
+/* 기지 → 섬 참고선: 다크 지도에서도 보이도록 테마 색 (CSS 가 SVG 속성 색보다 우선) */
+.line-base { stroke: var(--ink); }
+.legend-lines .lab-short { display: none; }
+@media (max-width: 600px) {
+  .legend-lines .lab-long { display: none; }
+  .legend-lines .lab-short { display: inline; }
+  .legend-lines { gap: 2px 10px; padding-top: 4px; }
+}
 
 /* ── 실시간 갱신 표시 ── */
 .fresh-chip { color: var(--go); font-weight: 700; font-size: 12px; animation: fresh-in 6s ease-out forwards; }
