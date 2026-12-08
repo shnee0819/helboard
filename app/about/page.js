@@ -17,10 +17,14 @@ function liveNow() {
       const sun = s.sun.find((x) => x.locdate === today) ?? null;
       const beds = s.hospitals.filter((x) => x.beds);
       const counts = results.reduce((c, r) => ({ ...c, [r.status]: (c[r.status] ?? 0) + 1 }), {});
+      // 운항 시간 카드에 붙일 오늘 날짜 (한국 시간, 예: 12월 9일 (수))
+      const kst = new Date(Date.now() + 9 * 3600e3);
+      const dateLabel = `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일(${'일월화수목금토'[kst.getUTCDay()]})`;
       const opsEnd = sun ? (() => { const [hh, mm] = sun.sunset.split(':').map(Number); const t = hh * 60 + mm - CONFIG.parkMin; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; })() : null;
       return {
         ok: h.ok, total: h.total, counts, warn: results.filter((r) => r.warning).length,
         sun: sun ? { start: sun.sunrise, end: opsEnd } : null,
+        dateLabel,
         beds: beds.length, over: beds.filter((x) => x.beds.er < 0).length,
         lastRun: s.lastRun,
       };
@@ -29,6 +33,9 @@ function liveNow() {
     return null;
   }
 }
+
+// 관측소 거리 막대에서 "판단 불가" 구간을 그릴 폭(km 환산, 표시용)
+const DIST_TAIL = 12;
 
 const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' }) : '-');
 
@@ -56,7 +63,7 @@ export default function About() {
                 <div className="r-s">{live.warn ? `악화·중단 위험 ${live.warn}곳` : '악화·중단 위험 없음'}</div>
               </div>
               <div className="readout">
-                <div className="r-k">오늘 닥터헬기 운항 시간</div>
+                <div className="r-k">오늘 · {live.dateLabel} 닥터헬기 운항 시간</div>
                 <div className="r-v">{live.sun ? `${live.sun.start}–${live.sun.end}` : '-'}</div>
                 <div className="r-s">일출 ~ 일몰 − 주기 시간</div>
               </div>
@@ -73,24 +80,57 @@ export default function About() {
 
       <div className="panel">
         <h2>만든 이유</h2>
-        <ul>
-          <li>인천에는 배로 몇 시간 걸리는 섬이 많아, 중증 환자에게는 헬기가 사실상 유일한 빠른 이송 수단입니다.</li>
-          <li>그런데 출동을 판단하려면 기상, 해상 상태, 일몰, 착륙 지점(인계점), 받아 줄 병원 병상을 여러 기관 시스템에서 따로 확인해야 합니다.</li>
-          <li>기상청 LAMIS-A 같은 항공기상 서비스는 날씨 위주입니다. HELBOARD는 <b>기상 + 해양 + 일몰 + 인계점 + 응급실 병상</b>을 한 화면에 모읍니다.</li>
-        </ul>
+        <div className="why-cards">
+          <div className="why-card">
+            <span className="why-step">01 · 문제</span>
+            <b>섬에서는 헬기가 사실상 유일한 빠른 이송 수단입니다</b>
+            <p>인천에는 배로 몇 시간 걸리는 섬이 많아, 중증 환자를 빨리 옮길 방법이 헬기뿐인 경우가 많습니다.</p>
+          </div>
+          <div className="why-card">
+            <span className="why-step">02 · 현재</span>
+            <b>판단에 필요한 정보가 여러 시스템에 흩어져 있습니다</b>
+            <p>기상, 해상 상태, 일몰, 착륙 지점(인계점), 병원 병상을 기관마다 따로 확인해야 합니다. 기상청 LAMIS-A 같은 항공기상 서비스는 날씨 위주입니다.</p>
+          </div>
+          <div className="why-card accent">
+            <span className="why-step">03 · HELBOARD</span>
+            <b>한 화면에 모아 보여 주는 교육용 상황판입니다</b>
+            <p><b>기상 + 해양 + 일몰 + 인계점 + 응급실 병상</b>을 함께 보고, 판정 근거와 데이터 상태까지 확인합니다.</p>
+          </div>
+        </div>
       </div>
 
       <div className="panel">
         <h2>IoT 데이터 구조</h2>
-        <p>공공 센서망을 "센서 노드"로 묶어 10분마다 수집하고, 노드마다 마지막 수신 시각으로 정상·지연·결측을 표시합니다.</p>
-        <ul>
-          <li><b>지상 AWS 26곳</b> (기상청 API허브, 1분 관측) — 지상 바람·강수</li>
-          <li><b>해양 관측 20곳</b> (파고부이·등표·조위관측소) — 해상 바람·파고</li>
-          <li><b>공항 METAR 2곳</b> (인천·김포) — 시정·운고 (섬 직접 관측이 아닌 참고값)</li>
-          <li><b>응급실 가용병상 21곳</b> (국립중앙의료원, 수 분 단위 갱신) · <b>응급의료기관 28곳</b> 위치·등급</li>
-          <li><b>일출·일몰·시민박명</b> (한국천문연구원) · <b>닥터헬기 인계점</b> (인천광역시 공공데이터)</li>
-        </ul>
-        <p className="muted small">구조: 공공 API → 수집기(10분, AWS EC2) → SQLite → Next.js 웹. API가 느리거나 끊기면 짧은 대기와 재시도, 지점별 재요청으로 받을 수 있는 만큼 받고, 요청 수와 성공률을 기록합니다.</p>
+        <div className="iot-grid">
+          <div>
+            <p>공공 센서망을 "센서 노드"로 묶어 10분마다 수집하고, 노드마다 마지막 수신 시각으로 <b>정상·지연·결측</b>을 표시합니다.</p>
+            <ul>
+              <li><b>지상 AWS 26곳</b> — 지상 바람·강수 (1분 관측)</li>
+              <li><b>해양 관측 20곳</b> — 해상 바람·파고 (파고부이·등표·조위관측소)</li>
+              <li><b>공항 METAR 2곳</b> — 시정·운고 (섬 직접 관측이 아닌 참고값)</li>
+              <li><b>응급실 가용병상 21곳</b> · <b>응급의료기관 28곳</b> 위치·등급</li>
+              <li><b>일출·일몰·시민박명</b> · <b>닥터헬기 인계점</b></li>
+            </ul>
+            <p className="muted small">API가 느리거나 끊기면 짧은 대기와 재시도, 지점별 재요청으로 받을 수 있는 만큼 받고, 요청 수와 성공률을 기록합니다.</p>
+          </div>
+          <figure className="flow" aria-label="데이터 흐름: 공공 API에서 수집기, SQLite DB, Next.js 웹 순서">
+            <div className="flow-box">
+              <span className="flow-k">공공 API</span>
+              <ul className="flow-src">
+                <li><b>기상청 API허브</b> 지상 AWS 26 · 해양 20 · METAR 2</li>
+                <li><b>국립중앙의료원</b> 응급실 병상 21 · 기관 28</li>
+                <li><b>한국천문연구원</b> 일출·일몰·시민박명</li>
+                <li><b>인천광역시</b> 닥터헬기 인계점</li>
+              </ul>
+            </div>
+            <div className="flow-arrow">10분마다 수집 · 실패 시 재시도</div>
+            <div className="flow-box"><span className="flow-k">수집기</span><b>Node.js + node-cron</b><span className="flow-s">AWS EC2 (pm2 상시 실행)</span></div>
+            <div className="flow-arrow">관측값·수집 기록 저장</div>
+            <div className="flow-box"><span className="flow-k">데이터베이스</span><b>SQLite</b><span className="flow-s">관측값 · 수집 기록 · 병상 · 일출몰</span></div>
+            <div className="flow-arrow">판정·병원 순위 계산</div>
+            <div className="flow-box accent"><span className="flow-k">웹 서비스</span><b>Next.js</b><span className="flow-s">상황판 · 분석 · 소개</span></div>
+          </figure>
+        </div>
       </div>
 
       <div className="panel">
@@ -107,15 +147,60 @@ export default function About() {
             <tr><td>해상 상태 (별도 항목)</td><td>—</td><td>해상풍 ≥ {c.sea.wind} m/s 또는 파고 ≥ {c.sea.wave} m</td><td>—</td></tr>
           </tbody>
         </table>
-        <ul className="small">
-          <li><b>운항 시간:</b> 보건복지부 「응급의료 전용헬기 운용지침」의 운항 개시(일출)·운항 종료(일몰 − 헬기 주기 소요시간) 규정을 따랐습니다. 주기 소요시간 {c.parkMin}분과 여유 {c.marginMin}분은 가정값입니다. 운항 시간 밖에는 "119항공대(소방헬기) 연계 대상"으로 안내합니다 (24시간 닥터헬기는 경기도만 운영).</li>
-          <li>귀환 예정 시각 = 지금 + (기지 → 섬 → 병원 직선거리 ÷ 가정 순항속도 {c.speedKmh} km/h) + 가정 현장 처리 {c.sceneMin}분. 이륙 마지노선 = 운항 종료 − (비행 + 현장 시간).</li>
-          <li><b>경로상 기상:</b> 기지 → 섬 직선 경로 양옆 {c.route.corridorKm} km 안의 지상·해양 관측소를 모아 가장 바람이 센 지점을 보여 줍니다. 경로의 지상 바람은 판정에 반영하고(가는 길에 강풍이면 출동이 어렵기 때문), 해상 바람은 "주의"까지만 반영합니다.</li>
-          <li><b>임무 구간 전망 (출동 중 중단 위험, 판정과 별도):</b> 섬마다 임무 시간(비행 + 현장)이 다르므로, 그 시간(30·60·90·120분) 동안의 실측 바람 변동폭으로 "섬·경로 바람이 임무 중 기준을 넘을 수 있는지" 경고합니다. 국회 자료 보도에 따르면 닥터헬기 출동이 도중에 중단된 사례가 있었습니다.</li>
-          <li><b>30분 전망 (판정과 별도):</b> 지금 바람 + 최근 실측에서 계산한 "30분 동안의 바람 변동폭(90%)"이 다음 기준을 넘으면 "30분 내 악화 가능"으로 경고합니다. 직선 추세 연장은 검증 결과 "지금 값 유지"보다 부정확하여 사용하지 않습니다 (분석 화면에서 검증 결과 확인).</li>
-          <li>관측소 거리: {c.dist.observed} km 이내 "관측", {c.dist.max} km까지 "참고", 그 밖은 판단 불가입니다. 섬 AWS가 끊기면 다음으로 가까운 지상 AWS로 대체하고 화면에 표시합니다. 해양 관측은 지상 바람을 대신하지 않습니다.</li>
-          <li>데이터 지연 기준(관측 시각 기준): 지상 AWS {c.stale.aws[0]}분 지연 · {c.stale.aws[1]}분 결측, 해양 {c.stale.sea[0]} · {c.stale.sea[1]}분, 공항 {c.stale.metar[0]} · {c.stale.metar[1]}분</li>
-        </ul>
+        <div className="rule-grid">
+          <div className="rule">
+            <h3>운항 시간</h3>
+            <p className="rule-key">일출 ~ 일몰 − 주기 소요시간 {c.parkMin}분</p>
+            <p>보건복지부 「응급의료 전용헬기 운용지침」의 운항 개시·종료 규정을 따랐습니다. 주기 소요시간 {c.parkMin}분과 여유 {c.marginMin}분은 가정값입니다.</p>
+            <p>운항 시간 밖에는 "119항공대(소방헬기) 연계 대상"으로 안내합니다 (24시간 닥터헬기는 경기도만 운영).</p>
+          </div>
+          <div className="rule">
+            <h3>귀환 예정 시각 · 교육용 계산상 참고 시각</h3>
+            <p className="rule-formula"><span>귀환 예정</span> = 지금 + 직선거리 ÷ {c.speedKmh} km/h + 현장 {c.sceneMin}분</p>
+            <p className="rule-formula"><span>참고 시각</span> = 운항 종료 − (비행 + 현장 시간)</p>
+            <p>직선거리는 기지 → 섬 → 병원입니다. 순항속도와 현장 처리 시간은 가정값이며, 실제 운항·귀환 시간을 보장하지 않습니다.</p>
+          </div>
+          <div className="rule">
+            <h3>경로상 기상</h3>
+            <p className="rule-key">기지 → 섬 직선 경로 양옆 {c.route.corridorKm} km 안에서 가장 센 바람</p>
+            <p>경로의 <b>지상 바람은 판정에 반영</b>합니다(가는 길에 강풍이면 출동이 어렵기 때문). 해상 바람은 "주의"까지만 반영합니다.</p>
+          </div>
+          <div className="rule">
+            <h3>관측소 거리</h3>
+            <div className="dist-bar" role="img" aria-label={`${c.dist.observed}km 이내 관측, ${c.dist.max}km까지 참고, 그 밖은 판단 불가`}>
+              <span className="d-obs" style={{ flex: c.dist.observed }}>관측</span>
+              <span className="d-ref" style={{ flex: c.dist.max - c.dist.observed }}>참고</span>
+              <span className="d-none" style={{ flex: DIST_TAIL }}>판단 불가</span>
+            </div>
+            <div className="dist-scale">
+              <span style={{ left: 0 }}>0</span>
+              <span style={{ left: `${(100 * c.dist.observed) / (c.dist.max + DIST_TAIL)}%` }}>{c.dist.observed} km</span>
+              <span style={{ left: `${(100 * c.dist.max) / (c.dist.max + DIST_TAIL)}%` }}>{c.dist.max} km</span>
+            </div>
+            <p>섬 AWS가 끊기면 다음으로 가까운 지상 AWS로 대체하고 화면에 표시합니다. 해양 관측은 지상 바람을 대신하지 않습니다.</p>
+          </div>
+          <div className="rule">
+            <h3>임무 구간 전망 <span className="rule-tag">판정과 별도</span></h3>
+            <p className="rule-key">임무 중에 바람이 기준을 넘을 수 있는지 경고</p>
+            <p>섬마다 임무 시간(비행 + 현장)이 다르므로, 그 시간(30·60·90·120분) 동안의 실측 바람 변동폭으로 계산합니다. 국회 자료 보도에 따르면 닥터헬기 출동이 도중에 중단된 사례가 있었습니다.</p>
+          </div>
+          <div className="rule">
+            <h3>30분 전망 <span className="rule-tag">판정과 별도</span></h3>
+            <p className="rule-key">지금 바람 + 30분 변동폭(90%)이 다음 기준을 넘으면 경고</p>
+            <p>"30분 내 악화 가능"으로 표시합니다. 직선 추세 연장은 검증 결과 "지금 값 유지"보다 부정확하여 사용하지 않습니다 (분석 화면에서 확인).</p>
+          </div>
+          <div className="rule wide">
+            <h3>데이터 지연 기준 <span className="rule-tag">관측 시각 기준</span></h3>
+            <table className="t stale-t">
+              <thead><tr><th>데이터</th><th>지연 표시</th><th>결측 처리</th></tr></thead>
+              <tbody>
+                <tr><td>지상 AWS</td><td>{c.stale.aws[0]}분 초과</td><td>{c.stale.aws[1]}분 초과</td></tr>
+                <tr><td>해양 관측</td><td>{c.stale.sea[0]}분 초과</td><td>{c.stale.sea[1]}분 초과</td></tr>
+                <tr><td>공항 METAR</td><td>{c.stale.metar[0]}분 초과</td><td>{c.stale.metar[1]}분 초과</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <div className="panel">
@@ -140,7 +225,7 @@ export default function About() {
 
       <div className="panel">
         <h2>데이터 출처</h2>
-        <p className="small">기상청 API허브(지상 AWS, 해양 관측, 공항 METAR, 지점정보) · 공공데이터포털: 국립중앙의료원 전국 응급의료기관 정보 조회서비스, 한국천문연구원 출몰시각 정보, 인천광역시 응급의료 전용헬기 인계점 현황 · 지도: OpenStreetMap. 공공누리 제1유형(출처 표시).</p>
+        <p className="small">기상청 API허브(지상 AWS, 해양 관측, 공항 METAR, 지점정보) · 공공데이터포털: 국립중앙의료원 전국 응급의료기관 정보 조회서비스, 한국천문연구원 출몰시각 정보, 인천광역시 응급의료 전용헬기 인계점 현황 · 지도: Esri(지도 데이터 Esri, HERE, Garmin, OpenStreetMap contributors). 공공누리 제1유형(출처 표시).</p>
         <p className="small">소스 코드: <a href="https://github.com/shnee0819/helboard" style={{ textDecoration: 'underline' }}>github.com/shnee0819/helboard</a></p>
       </div>
     </div>

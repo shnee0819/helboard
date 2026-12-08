@@ -232,6 +232,58 @@ table.t th { color: var(--muted); font-weight: 600; }
 .bar { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; min-width: 80px; }
 .bar > span { display: block; height: 100%; }
 .prose p, .prose li { line-height: 1.75; font-size: 14px; max-width: 75ch; }
+/* 한글을 띄어쓰기 단위로 줄바꿈 ("합니 / 다." 처럼 한 글자만 내려가는 것 방지) */
+.prose { word-break: keep-all; overflow-wrap: break-word; }
+.prose p, .prose li, .prose b { text-wrap: pretty; }
+
+/* ── 소개: 만든 이유 카드 ── */
+.why-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.why-card { position: relative; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.why-card.accent { border-color: var(--accent); }
+.why-card > b { font-size: 15px; line-height: 1.45; }
+.why-card p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--muted); max-width: none; }
+.why-step { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+/* 카드 사이 흐름 화살표 (PC) */
+.why-card:not(:last-child)::after { content: '→'; position: absolute; right: -11px; top: 50%; transform: translate(50%, -50%); color: var(--muted); font-weight: 700; }
+
+/* ── 소개: IoT 데이터 구조 (왼쪽 글 · 오른쪽 구조도) ── */
+.iot-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: center; margin-top: 6px; }
+.flow { margin: 4px 0 0; display: flex; flex-direction: column; align-items: stretch; }
+.flow-box { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+.flow-box.accent { border-color: var(--accent); }
+.flow-box > b { font-size: 15px; }
+.flow-k { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: .03em; }
+.flow-s { font-size: 12.5px; color: var(--muted); }
+.flow-src { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.prose .flow-src li { font-size: 12.5px; line-height: 1.5; color: var(--muted); max-width: none; }
+.flow-src li b { color: var(--ink); margin-right: 6px; }
+.flow-arrow { align-self: center; font-size: 12px; color: var(--muted); padding: 6px 0 6px 18px; position: relative; }
+.flow-arrow::before { content: '↓'; position: absolute; left: 0; top: 50%; transform: translateY(-50%); color: var(--accent); font-weight: 800; font-size: 15px; }
+
+/* ── 소개: 판정 기준 카드 ── */
+.rule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.rule { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; }
+.rule.wide { grid-column: 1 / -1; }
+.rule h3 { margin: 0 0 6px; font-size: 14.5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rule p { margin: 4px 0 0; font-size: 13px; line-height: 1.65; color: var(--muted); max-width: none; }
+.prose .rule p.rule-key { color: var(--ink); font-weight: 700; font-size: 13.5px; margin-top: 0; }
+.prose .rule p.rule-formula { color: var(--ink); font-size: 13px; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.rule-formula span { display: inline-block; min-width: 62px; font-weight: 700; color: var(--accent); }
+.rule-tag { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.dist-bar { display: flex; height: 24px; border-radius: 6px; overflow: hidden; font-size: 11.5px; font-weight: 700; margin: 4px 0 2px; }
+.dist-bar span { display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.dist-bar .d-obs { background: color-mix(in srgb, var(--go) 30%, transparent); }
+.dist-bar .d-ref { background: color-mix(in srgb, var(--caution) 30%, transparent); }
+.dist-bar .d-none { background: color-mix(in srgb, var(--unknown) 25%, transparent); }
+.dist-scale { position: relative; height: 16px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dist-scale span { position: absolute; top: 0; white-space: nowrap; }
+.dist-scale span + span { transform: translateX(-50%); }
+.stale-t { margin-top: 2px; }
+
+@media (max-width: 760px) {
+  .why-cards, .iot-grid, .rule-grid { grid-template-columns: 1fr; }
+  .why-card:not(:last-child)::after { content: '↓'; right: 50%; top: auto; bottom: -11px; transform: translate(50%, 50%); }
+}
 .prose a, .side a { color: var(--link); }
 .loading { padding: 40px; text-align: center; color: var(--muted); }
 
