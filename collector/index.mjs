@@ -15,23 +15,43 @@ const AIRPORTS = [...want('metar')];
 const db = openDb();
 
 // 출처 하나를 받아서 저장 + 기록. 실패해도 다른 출처는 계속.
+// fetcher 는 배열 또는 { list, failed } 를 돌려준다 (failed = 일부 지점 실패 목록)
 async function job(source, fetcher) {
   const started = Date.now();
   const started_at = new Date(started).toISOString();
   try {
-    const list = await fetcher();
+    const got = await fetcher();
+    const list = Array.isArray(got) ? got : got.list;
+    const failed = Array.isArray(got) ? [] : got.failed;
     const saved = saveObs(db, list);
-    logRun(db, { started_at, source, ok: 1, saved, ms: Date.now() - started });
-    return `${source} ${list.length}개 받음/${saved}개 새로 저장`;
+    const error = failed.length ? `일부 실패 ${failed.length}곳: ${failed.slice(0, 5).join(', ')}` : null;
+    logRun(db, { started_at, source, ok: 1, saved, ms: Date.now() - started, error });
+    return `${source} ${list.length}개 받음/${saved}개 새로 저장${failed.length ? ` (실패 ${failed.length})` : ''}`;
   } catch (e) {
     logRun(db, { started_at, source, ok: 0, ms: Date.now() - started, error: e.message });
     return `${source} 실패: ${e.message}`;
   }
 }
 
+let running = false;
+
 async function collectOnce() {
+  // API허브가 느려 수집이 10분을 넘기면 다음 회차와 겹치지 않게 건너뛴다
+  if (running) {
+    console.log(new Date().toLocaleString('ko-KR'), '| 이전 수집이 아직 진행 중이라 이번 회차는 건너뜀');
+    return;
+  }
+  running = true;
+  try {
+    await collectAll();
+  } finally {
+    running = false;
+  }
+}
+
+async function collectAll() {
   const results = await Promise.all([
-    job('aws', async () => (await fetchAws()).filter((o) => AWS.has(o.stn))),
+    job('aws', () => fetchAws([...AWS])),
     job('sea', async () => (await fetchSea()).filter((o) => SEA.has(o.stn))),
     ...AIRPORTS.map((icao) => job(`metar:${icao}`, async () => [await fetchMetar(icao)])),
   ]);
