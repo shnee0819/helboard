@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { judgeAll, nodeHealth, LABEL } from '@/lib/judge.mjs';
 import IslandPanel from './island-panel';
 import { LINE } from './map-lines.mjs';
+import { shortReason } from './summary-text.mjs';
 
 const MapView = dynamic(() => import('./map-view'), { ssr: false, loading: () => <div className="loading">지도를 불러오는 중…</div> });
 
@@ -326,12 +327,16 @@ export default function Dashboard() {
               <p className="muted">위 검색창이나 지도, 아래 목록에서 섬을 고르면 판정 근거와 참고 병원이 표시됩니다.</p>
               {filtered.length === 0 && <p className="muted">"{region}" 권역에 일치하는 섬이 없습니다.</p>}
               <div className="island-list">
-                {filtered.map((r) => (
-                  <button key={r.id} className="island-btn" onClick={() => selectIsland(r.id)}>
-                    <span>{r.name}{data.islands.find((i) => i.id === r.id)?.bridge && <span className="tag">다리</span>}{r.warning && <span className="warn-dot" title={r.warning.text}>⚠</span>}</span>
-                    <span className={`badge ${r.status}`}>{r.label}</span>
-                  </button>
-                ))}
+                {filtered.map((r) => {
+                  const why = shortReason(r);
+                  return (
+                    <button key={r.id} className="island-btn" onClick={() => selectIsland(r.id)}>
+                      <span>{r.name}{data.islands.find((i) => i.id === r.id)?.bridge && <span className="tag">다리</span>}{r.warning && <span className="warn-dot" title={r.warning.text}>⚠</span>}</span>
+                      <span className={`badge ${r.status}`}>{r.label}</span>
+                      {why && <span className={`isl-why ${r.status}`}>{why}</span>}
+                    </button>
+                  );
+                })}
               </div>
               <p className="muted small" style={{ marginTop: 12 }}>
                 판정 기준은 교육용 설정값입니다. 시정·운고는 섬 직접 관측이 아닌 공항(인천·김포) 값을 참고합니다. 자세한 기준은 <a href="/about">소개</a>에서 확인할 수 있습니다.

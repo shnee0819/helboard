@@ -100,3 +100,27 @@ export function missionVerdict(m, polite = false) {
   if (m.status === 'go') return polite ? '기준 안입니다.' : '기준 안';
   return polite ? `현재도 ${LABEL[m.status]} 수준입니다.` : `현재도 ${LABEL[m.status]} 수준`;
 }
+
+// 섬 목록 카드용 한 줄 이유 — 판정을 만든 항목(지금 상태와 같은 단계)만 짧게. Go 는 null
+export function shortReason(r) {
+  if (!r || r.status === 'go') return null;
+  if (r.status === 'unknown') {
+    const miss = r.factors.filter((f) => f.core && f.status === 'unknown').map((f) => f.name);
+    return miss.length ? `${miss.join('·')} 데이터 없음` : '데이터 부족';
+  }
+  const one = (f) => {
+    switch (f.key) {
+      case 'sun':
+        if (f.afterHours) return '닥터헬기 운항 시간 밖';
+        return f.status === 'nogo' ? '운항 종료 전 귀환 어려움' : '운항 종료 직전 귀환';
+      case 'wind': return `지상 바람 ${f.value ?? '-'} m/s`;
+      case 'route': return `경로 바람 ${f.value ?? '-'} m/s`;
+      case 'sea': return '해상 강풍·높은 파도';
+      case 'vis': return `시정 ${f.text}`;
+      case 'ceiling': return `낮은 구름 ${f.text}`;
+      default: return f.name;
+    }
+  };
+  const list = r.factors.filter((f) => f.status === r.status).map(one);
+  return list.length > 2 ? `${list.slice(0, 2).join(' · ')} 외 ${list.length - 2}` : list.join(' · ');
+}
