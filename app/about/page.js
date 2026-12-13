@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { CONFIG, LABEL, judgeAll, nodeHealth } from '@/lib/judge.mjs';
-import { buildSnapshot, islands } from '@/lib/snapshot.mjs';
+import { buildSnapshot, collectTotals, islands } from '@/lib/snapshot.mjs';
 import { cached } from '@/lib/cache.mjs';
 import { buildAnalysis } from '@/lib/analysis.mjs';
 
@@ -28,6 +28,7 @@ function liveNow() {
         dateLabel,
         beds: beds.length, over: beds.filter((x) => x.beds.er < 0).length,
         lastRun: s.lastRun,
+        totals: collectTotals(),
       };
     });
   } catch {
@@ -99,6 +100,14 @@ export default function About() {
                 <div className="r-s">{live.over ? `과밀 ${live.over}곳` : '과밀 없음'}</div>
               </div>
             </div>
+            {live.totals && (
+              <p className="hero-tally">
+                <b>{+new Date(new Date(live.totals.first).getTime() + 9 * 3600e3).toISOString().slice(5, 7)}월 {+new Date(new Date(live.totals.first).getTime() + 9 * 3600e3).toISOString().slice(8, 10)}일부터 {live.totals.day}일째 수집 중</b>
+                <span>관측 <b>{live.totals.obs.toLocaleString()}</b>건</span>
+                <span>병상 <b>{live.totals.beds.toLocaleString()}</b>건</span>
+                <span>수집 <b>{live.totals.runs.toLocaleString()}</b>회 (빠진 회차 <b>{live.totals.missed}</b>회)</span>
+              </p>
+            )}
             <p className="hero-foot">마지막 수집 {hhmm(live.lastRun)} · 10분마다 자동 수집 중입니다. <Link href="/" className="hero-cta">상황판 열기</Link></p>
           </>
         )}
@@ -121,6 +130,35 @@ export default function About() {
             <span className="why-step">03 · HELBOARD</span>
             <b>한 화면에 모아 보여 주는 교육용 상황판입니다</b>
             <p><b>기상 + 해양 + 일몰 + 인계점 + 응급실 병상</b>을 함께 보고, 판정 근거와 데이터 상태까지 확인합니다.</p>
+          </div>
+        </div>
+
+        <div className="compare" aria-label="지금 방식과 HELBOARD 비교">
+          <div className="cmp-col">
+            <span className="cmp-k">지금 방식</span>
+            <b className="cmp-big">6가지 정보를 따로 확인 + 직접 계산</b>
+            <ul>
+              <li><b>지상 바람</b> 기상청 지상 관측(AWS)</li>
+              <li><b>해상 바람·파고</b> 기상청 해양 관측</li>
+              <li><b>시정·운고</b> 공항 기상 관측(METAR)</li>
+              <li><b>응급실 병상</b> 국립중앙의료원</li>
+              <li><b>일출·일몰</b> 한국천문연구원</li>
+              <li><b>헬기 인계점</b> 인천광역시 공개 데이터</li>
+            </ul>
+            <p className="cmp-note">+ 거리·비행 시간과 운항 종료까지 남은 여유는 사람이 직접 계산</p>
+          </div>
+          <div className="cmp-arrow" aria-hidden="true">→</div>
+          <div className="cmp-col accent">
+            <span className="cmp-k">HELBOARD</span>
+            <b className="cmp-big">섬 하나 클릭</b>
+            <ul>
+              <li>Go · 주의 · No-Go 판정과 <b>이유</b></li>
+              <li>운항 종료까지 <b>남은 여유</b>와 참고 시각</li>
+              <li>임무 시간 동안의 <b>바람 전망</b></li>
+              <li>참고 병원 · 응급실 병상 · <b>비행 약 N분</b></li>
+              <li>관계 기관 공유용 <b>상황 요약 복사</b></li>
+            </ul>
+            <p className="cmp-note">10분마다 자동으로 다시 계산됩니다.</p>
           </div>
         </div>
       </div>

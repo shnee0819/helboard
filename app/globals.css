@@ -149,6 +149,12 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .section h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
 .muted { color: var(--muted); font-size: 13px; }
 .small { font-size: 12px; }
+/* 섬 선택 화면 사용 순서 안내 (처음 온 사람용) */
+.steps { list-style: none; counter-reset: st; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 12px; padding: 0; }
+.steps li { counter-increment: st; position: relative; padding: 8px 8px 8px 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 13px; line-height: 1.3; word-break: keep-all; }
+.steps li::before { content: counter(st); position: absolute; left: 8px; top: 9px; width: 19px; height: 19px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+.steps li b { display: block; }
+.steps li span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .island-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .island-btn {
   display: flex; justify-content: space-between; align-items: center; gap: 6px; text-align: left;
@@ -243,6 +249,22 @@ table.t th { color: var(--muted); font-weight: 600; }
 .why-cards { --why-gap: 30px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--why-gap); margin-top: 10px; }
 .why-card { position: relative; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
 .why-card.accent { border-color: var(--accent); }
+/* 소개: 지금 방식 vs HELBOARD 비교 */
+.compare { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 0; align-items: stretch; margin-top: 18px; }
+.cmp-col { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.cmp-col.accent { border-color: var(--accent); }
+.cmp-k { font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: .02em; }
+.cmp-col.accent .cmp-k { color: var(--accent); }
+.cmp-big { display: block; font-size: 17px; margin: 4px 0 8px; line-height: 1.4; }
+.cmp-col ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.75; }
+.cmp-col li b { margin-right: 4px; }
+.cmp-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.cmp-arrow { display: grid; place-items: center; color: var(--accent); font-weight: 800; font-size: 20px; }
+/* 소개: 누적 수집 숫자 */
+.hero-tally { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; margin: 12px 0 0; font-size: 13.5px; }
+.hero-tally > b { color: var(--accent); }
+.hero-tally span { color: var(--muted); }
+.hero-tally span b { color: var(--ink); }
 .why-card > b { font-size: 15px; line-height: 1.45; }
 .why-card p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--muted); max-width: none; }
 .why-step { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
@@ -348,7 +370,9 @@ table.t th { color: var(--muted); font-weight: 600; }
 .stale-t { margin-top: 2px; }
 
 @media (max-width: 760px) {
-  .why-cards, .iot-grid, .rule-grid { grid-template-columns: 1fr; }
+  .why-cards, .iot-grid, .rule-grid, .compare { grid-template-columns: 1fr; }
+  .cmp-arrow { transform: rotate(90deg); padding: 6px 0; }
+  .steps { grid-template-columns: 1fr; }
   .why-cards { --why-gap: 26px; }
   .why-card:not(:last-child)::after { content: '↓'; right: 50%; top: auto; bottom: calc(var(--why-gap) / -2); transform: translate(50%, 50%); }
 }

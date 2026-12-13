@@ -324,7 +324,11 @@ export default function Dashboard() {
           ) : (
             <div className="section">
               <h2>섬 선택</h2>
-              <p className="muted">위 검색창이나 지도, 아래 목록에서 섬을 고르면 판정 근거와 참고 병원이 표시됩니다.</p>
+              <ol className="steps" aria-label="사용 순서">
+                <li><b>섬 고르기</b><span>검색·지도·목록</span></li>
+                <li><b>판정·이유</b><span>시간 여유·바람</span></li>
+                <li><b>병원·공유</b><span>후보·요약 복사</span></li>
+              </ol>
               {filtered.length === 0 && <p className="muted">"{region}" 권역에 일치하는 섬이 없습니다.</p>}
               <div className="island-list">
                 {filtered.map((r) => {

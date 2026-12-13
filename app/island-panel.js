@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { displayText, TERMS } from './terms.mjs';
 import { buildSummary, missionVerdict } from './summary-text.mjs';
+import { CONFIG } from '@/lib/judge.mjs';
 
 const DIR = { up: '상승 ↗', down: '하락 ↘', flat: '변화 적음' };
 const LABEL_KO = { go: 'Go', caution: '주의', nogo: 'No-Go', unknown: '판단 불가' };
@@ -131,8 +132,8 @@ export default function IslandPanel({ result, island, demo, checkedAt, handovers
         )}
       </div>
 
-      {/* 판정 근거 */}
-      <details className="fold">
+      {/* 판정 근거 — Go 가 아니면 처음부터 펼쳐 "왜 이 판정인지"가 바로 보이게 */}
+      <details className="fold" key={`why-${result.id}`} open={result.status !== 'go'}>
         <summary>
           판정 근거
           <span className="fold-hint">
@@ -242,7 +243,7 @@ function Hospital({ h, rank, compact, on, onPick }) {
         <span className="score">{h.score}점</span>
       </div>
       <div className="muted small">
-        {h.level}, {h.km}km, 응급실 <b style={{ color: h.bedsText.includes('과밀') ? 'var(--nogo)' : undefined }}>{h.bedsText}</b>
+        {h.level}, {h.km}km{Number.isFinite(h.km) && <span title={`직선거리 ÷ 가정 순항속도 ${CONFIG.speedKmh} km/h (교육용 추정)`}> · 섬에서 비행 약 {Math.max(1, Math.round((h.km / CONFIG.speedKmh) * 60))}분</span>}, 응급실 <b style={{ color: h.bedsText.includes('과밀') ? 'var(--nogo)' : undefined }}>{h.bedsText}</b>
         {h.bedsState === 'missing' || h.bedsAge === null || h.bedsAge === undefined ? ' (병상 갱신 정보 없음)' : h.bedsAge >= 0 ? ` (병상 ${h.bedsAge}분 전 갱신${h.bedsState === 'late' ? ', 지연' : ''})` : ''}
       </div>
       {compact ? null : (
