@@ -67,7 +67,7 @@ export default function Analysis() {
     <div className="page">
       <h1>분석</h1>
       <p className="muted">
-        24시간 돌아가는 수집기가 10분마다 쌓은 실측 데이터로 계산했습니다. 첫 관측 {fmt(a.firstObs)} 이후 {a.hoursCovered}개 시점(1시간 간격)이며, 데이터가 쌓일수록 그래프가 길어집니다.
+        24시간 돌아가는 수집기가 10분마다 쌓은 실측 데이터로 계산했습니다. 판정 그래프는 최근 {a.hoursCovered}개 시점(1시간 간격, 첫 관측 {fmt(a.firstObs)} 이후)이고, 아래 "30분 악화 경고 검증"은 표본을 키우려고 수집 시작부터 쌓인 전체 기록({fmt(a.backtest?.from)} ~ {fmt(a.backtest?.to)})으로 계산합니다.
       </p>
 
       <div className="cards">
@@ -222,7 +222,7 @@ function Backtest({ b, pal }) {
     <div className="panel">
       <h2>30분 악화 경고 검증</h2>
       <p className="muted small">
-        쌓인 지상 바람 기록으로 "그 시점에 경고했다면 실제로 기준을 넘었는가"를 되짚어 보았습니다. 바람 = 풍속·순간최대 중 큰 값, 기준 = 주의 10 m/s · No-Go 15 m/s.
+        수집 시작부터 쌓인 전체 지상 바람 기록({fmt(b.from)} ~ {fmt(b.to)})으로 "그 시점에 경고했다면 실제로 기준을 넘었는가"를 되짚어 보았습니다. 바람 = 풍속·순간최대 중 큰 값, 기준 = 주의 10 m/s · No-Go 15 m/s.
       </p>
       <h3 style={{ fontSize: 14, margin: '10px 0 4px' }}>① 30분 뒤 바람 맞히기 — 평균 오차 (작을수록 정확)</h3>
       <table className="t">

@@ -43,7 +43,7 @@ function liveAnalysis() {
     if (!b?.n) return null;
     const pct = (x, n) => (n ? Math.round((100 * x) / n) : 0);
     return {
-      hours: a.hoursCovered,
+      from: b.from, // 백테스트에 쓴 첫 관측 (수집 시작)
       maeTrend: b.maeTrend,
       maePersist: b.maePersist,
       horizons: b.horizons.filter((h) => h.band !== null).map((h) => ({
@@ -139,7 +139,7 @@ export default function About() {
             </ul>
             <p className="muted small">API가 느리거나 끊기면 짧은 대기와 재시도, 지점별 재요청으로 받을 수 있는 만큼 받고, 요청 수와 성공률을 기록합니다.</p>
 
-            <h3 className="proc-title">수집한 데이터를 이렇게 가공·분석합니다{an ? <span className="rule-tag">최근 {an.hours}시간 데이터 기준</span> : null}</h3>
+            <h3 className="proc-title">수집한 데이터를 이렇게 가공·분석합니다{an?.from ? <span className="rule-tag">수집 시작({+an.from.slice(4, 6)}월 {+an.from.slice(6, 8)}일)부터 전체 데이터 기준</span> : null}</h3>
             <div className="proc-cards">
               <div className="proc">
                 <span className="proc-step">① 정제 · 신선도</span>
