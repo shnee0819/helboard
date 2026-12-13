@@ -51,7 +51,7 @@ function liveAnalysis() {
         band: h.band,
         events: h.tp + h.fn, // 실제로 기준을 넘은 순간
         caught: h.tp, // 그중 미리 경고한 횟수
-        falsePct: pct(h.fp, h.n), // 헛경보 비율
+        hitPct: pct(h.tp, h.tp + h.fp), // 경고 중 실제로 기준을 넘은 비율 (나머지는 헛경보)
       })),
     };
   } catch {
@@ -172,7 +172,7 @@ export default function About() {
                         <span key={h.horizon}>{i ? ' · ' : ''}{h.horizon}분 <b>{h.events ? `${h.caught}/${h.events}` : '사례 없음'}</b></span>
                       ))}
                       <br />
-                      <span className="muted">헛경보 비율 {an.horizons.map((h) => `${h.horizon}분 ${h.falsePct}%`).join(' · ')} — 놓치는 것보다 헛경보가 낫다는 쪽으로 설계했습니다.</span>
+                      <span className="muted">경고 중 실제로 기준을 넘은 비율 {an.horizons.map((h) => `${h.horizon}분 ${h.hitPct}%`).join(' · ')} — 놓치지 않기를 우선해 헛경보가 많습니다. 그래서 이 경고는 판정에 넣지 않고, 판정과 분리된 "전망"으로만 보여 줍니다.</span>
                     </p>
                   </>
                 )}
@@ -218,7 +218,7 @@ export default function About() {
           <div className="rule">
             <h3>운항 시간</h3>
             <p className="rule-key">일출 ~ 일몰 − 주기 소요시간 {c.parkMin}분</p>
-            <p>보건복지부 「응급의료 전용헬기 운용지침」의 운항 개시·종료 규정을 따랐습니다. 주기 소요시간 {c.parkMin}분과 여유 {c.marginMin}분은 가정값입니다.</p>
+            <p>보건복지부 발표 기준으로 닥터헬기는 주간(일출~일몰)에만 운항합니다. 운항 종료를 일몰보다 {c.parkMin}분 앞당긴 주기 소요시간과 여유 {c.marginMin}분은 교육용 가정값입니다.</p>
             <p>운항 시간 밖에는 "119항공대(소방헬기) 연계 대상"으로 안내합니다 (24시간 닥터헬기는 경기도만 운영).</p>
           </div>
           <div className="rule">

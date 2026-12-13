@@ -232,7 +232,7 @@ export default function Dashboard() {
         <div className="night-banner">
           <span>
             🌙 지금은 <b>닥터헬기 운항 시간(일출 ~ 일몰 전)</b>이 아닙니다. 따라서 모든 섬이 No-Go이며, 이 시간대 응급 이송은 <b>119항공대(소방헬기) 연계 대상</b>입니다.
-            <span className="small" style={{ opacity: 0.8 }}> (보건복지부 운용지침 기반 · 기상 관측은 계속 실시간 수집 중)</span>
+            <span className="small" style={{ opacity: 0.8 }}> (보건복지부 발표 기준 주간 운항 · 기상 관측은 계속 실시간 수집 중)</span>
           </span>
           <button onClick={() => setDemo({ noon: true })}>낮 12시 기준으로 보기</button>
         </div>
